@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EFB System</title>
+    <style>
+        :root {
+            --primary: #0A84FF;
+            --bg: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --danger: #FF3B30;
+            --warning: #FF9500;
+            --success: #34C759;
+            --text-main: #1C1C1E;
+            --text-sub: #6E6E73;
+            --border: #E5E5EA;
+            --light-blue: #F0F7FF;
+            --dark-band: #2C2C2E;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 14px 12px 60px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .app-container { width: 100%; max-width: 460px; }
+
+        /* Header */
+        .header { text-align: center; margin-bottom: 12px; position: relative; }
+        .header h1 {
+            font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -0.5px;
+            display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+        }
+        .brush-text {
+            color: #CC0000; font-family: "KaiTi", "STKaiti", cursive;
+            font-weight: bold; font-size: 1.15em; margin-left: 8px;
+        }
+        .sub-title { font-size: 11px; font-weight: 700; color: var(--text-sub); letter-spacing: 0.8px; margin-top: 2px; }
+        .disclaimer-text { font-size: 10px; font-weight: 600; color: #8E8E93; margin-top: 4px; }
+        .header-gear-btn {
+            position: absolute; right: 0; top: 2px; border: none;
+            background: #E5E5EA; color: var(--text-main); border-radius: 10px;
+            padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .header-gear-btn:active { opacity: 0.7; }
+
+        /* API Modal / Panel */
+        .api-panel {
+            display: none; background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        }
+
+        /* Switchers & Tabs */
+        .ac-switcher {
+            display: flex; background: #1C1C1E; border-radius: 12px; padding: 3px; margin-bottom: 12px;
+        }
+        .ac-switcher button {
+            flex: 1; border: none; padding: 9px 0; border-radius: 9px;
+            font-size: 13px; font-weight: 800; color: #AEAEB2; background: transparent;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .ac-switcher button.active { background: var(--primary); color: #FFF; box-shadow: 0 2px 8px rgba(10,132,255,0.4); }
+
+        .top-tabs { display: flex; background: #E3E3E8; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+        .top-tabs button {
+            flex: 1; border: none; padding: 9px 4px; border-radius: 8px;
+            font-size: 13px; font-weight: 700; color: var(--text-sub);
+            cursor: pointer; transition: all 0.2s; background: transparent;
+        }
+        .top-tabs button.active { background: var(--card-bg); box-shadow: 0 2px 6px rgba(0,0,0,0.1); color: var(--text-main); }
+
+        /* Cards & Inputs */
+        .card {
+            background: var(--card-bg); border-radius: 16px; padding: 14px 16px;
+            box-shadow: 0 3px 16px rgba(0,0,0,0.04); margin-bottom: 14px;
+        }
+        .card-title {
+            font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase;
+            letter-spacing: 0.6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .input-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
+        }
+        .input-row:last-child { border-bottom: none; padding-bottom: 2px; }
+        .input-row:first-child { padding-top: 2px; }
+        label { font-size: 13.5px; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 4px; }
+        .hint { font-size: 11px; color: var(--text-sub); font-weight: 500; }
+
+        input[type="number"], input[type="text"], select {
+            border: 1px solid transparent; text-align: right; font-size: 15.5px; width: 46%;
+            color: var(--primary); outline: none; background: #F8F8FA; font-weight: 700;
+            padding: 6px 8px; border-radius: 8px;
+        }
+        input:focus, select:focus { border-color: var(--primary); background: var(--light-blue); }
+        select { direction: rtl; }
+        input::placeholder { color: #B0B0B8; font-weight: 500; }
+        .dual-input { display: flex; width: 52%; gap: 6px; }
+        .dual-input input { width: 50%; }
+
+        /* Segmented controls */
+        .segmented-control { display: flex; background: #E3E3E8; border-radius: 8px; padding: 2px; min-width: 132px; }
+        .segmented-control.sm { min-width: 104px; }
+        .segmented-control.wide { width: 100%; }
+        .segmented-control button {
+            flex: 1; border: none; padding: 6px 6px; border-radius: 6px;
+            font-size: 12px; font-weight: 700; color: var(--text-sub);
+            cursor: pointer; background: transparent; transition: all 0.15s;
+        }
+        .segmented-control button.active { background: var(--card-bg); color: var(--text-main); box-shadow: 0 2px 5px rgba(0,0,0,0.12); }
+
+        /* Buttons */
+        button.calc-btn {
+            width: 100%; background: var(--primary); color: #FFF; border: none;
+            border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700;
+            cursor: pointer; margin-top: 2px; margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(10,132,255,0.28);
+        }
+        button.calc-btn.orange { background: var(--warning); box-shadow: 0 4px 12px rgba(255,149,0,0.28); }
+        button.calc-btn.green { background: var(--success); box-shadow: 0 4px 12px rgba(52,199,89,0.28); }
+        button.calc-btn:active { transform: scale(0.98); }
+
+        .pill-btn {
+            border: none; background: var(--light-blue); color: var(--primary);
+            font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+        }
+
+        /* Aviation WX Bar */
+        .wx-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+        .wx-row:last-child { margin-bottom: 0; }
+        .wx-input {
+            flex: 1; width: auto !important; text-align: left !important;
+            background: #F2F2F7 !important; border-radius: 8px;
+            padding: 8px 10px !important; font-size: 13px !important; color: var(--text-main) !important;
+        }
+        .wx-input.icao {
+            max-width: 92px; text-transform: uppercase; font-weight: 800;
+            color: var(--primary) !important; letter-spacing: 0.6px;
+        }
+        .icao-box {
+            display: flex; align-items: center; background: #F2F2F7; border-radius: 8px;
+            padding: 0 8px; width: 84px; flex-shrink: 0; border: 1px solid transparent;
+        }
+        .icao-box:focus-within { border-color: var(--primary); background: var(--light-blue); }
+        .icao-prefix { font-size: 13px; font-weight: 800; color: var(--text-sub); user-select: none; margin-right: 2px; }
+        .icao-box input {
+            width: 100% !important; padding: 8px 2px !important; background: transparent !important;
+            border: none !important; text-align: left !important; text-transform: uppercase;
+            font-weight: 800; font-size: 13.5px !important; color: var(--primary) !important;
+            letter-spacing: 0.8px;
+        }
+        .lim-wx-status {
+            display: none; font-size: 11px; padding: 6px 8px; border-radius: 7px; margin-bottom: 8px;
+            background: #F0F7FF; color: #0A84FF; font-weight: 600; word-break: break-word;
+        }
+        .lim-wx-status.err { background: #FFE5E5; color: #CC0000; }
+        .wx-btn {
+            border: none; background: var(--primary); color: #FFF; border-radius: 8px;
+            padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        .wx-btn.sec { background: #E5E5EA; color: var(--text-main); }
+        .wx-btn:active { opacity: 0.75; }
+        .metar-banner {
+            display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+            background: #1C1C1E; color: #32D74B;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px; line-height: 1.45; word-break: break-word;
+        }
+        .metar-banner.err { background: #FFE5E5; color: #CC0000; font-family: inherit; font-weight: 600; }
+        .wet-tag {
+            display: inline-block; background: #0A84FF; color: #FFF; font-family: -apple-system, sans-serif;
+            font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 4px; margin-left: 6px;
+        }
+        .taf-box { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+        .taf-pills { display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
+        .taf-pill {
+            flex: 1; min-width: 44px; border: none; background: #F2F2F7; color: var(--text-main);
+            border-radius: 7px; padding: 6px 4px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+        }
+        .taf-pill.active { background: var(--primary); color: #FFF; }
+        .taf-time-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+        .taf-time-input {
+            width: 108px !important; text-align: center !important; background: #F2F2F7 !important;
+            border-radius: 8px; padding: 6px 8px !important; font-size: 13px !important; font-weight: 700; color: var(--primary) !important;
+        }
+        .taf-zulu-badge {
+            margin-left: auto; background: #1C1C1E; color: #32D74B; font-family: ui-monospace, monospace;
+            font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 7px; white-space: nowrap;
+        }
+        .taf-decoded-card {
+            display: none; margin-top: 8px; padding: 10px 11px; border-radius: 10px;
+            background: #F4F8FF; border: 1px solid #CFE2FF; font-size: 11.5px; line-height: 1.45;
+        }
+        .taf-decoded-card .taf-raw {
+            background: #1C1C1E; color: #32D74B; font-family: ui-monospace, monospace; font-size: 10.5px;
+            padding: 7px 8px; border-radius: 6px; margin-bottom: 7px; word-break: break-word;
+        }
+        .taf-decoded-card .taf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 5px; }
+        .taf-decoded-card .taf-kv { background: #FFF; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border); }
+        .taf-decoded-card .taf-kv span { display: block; font-size: 10px; color: var(--text-sub); }
+        .taf-decoded-card .taf-kv b { font-size: 12px; color: var(--text-main); }
+        .taf-note { font-size: 10.5px; color: #555; margin-top: 4px; }
+
+        /* Results & Data Rows */
+        .result-view { display: none; animation: fadeIn 0.3s ease; width: 100%; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        .rwy-badge {
+            background: var(--primary); color: #FFF; padding: 6px 18px; border-radius: 20px;
+            font-weight: 800; font-size: 19px; display: inline-block; letter-spacing: 0.8px;
+        }
+        .wind-stats { display: flex; justify-content: center; gap: 16px; margin-top: 10px; font-size: 13.5px; font-weight: 700; }
+        .wind-hw { color: var(--success); }
+        .wind-tw { color: var(--danger); }
+        .wind-xw { color: var(--warning); }
+
+        .data-row { display: flex; justify-content: space-between; margin: 9px 0; font-size: 13.5px; align-items: center; }
+        .data-label { color: var(--text-sub); font-weight: 500; }
+        .val { font-weight: 700; font-size: 15px; color: var(--text-main); }
+        .emergency .data-label, .emergency .val { color: var(--danger); font-weight: 700; }
+
+        .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .data-row-sm { display: flex; justify-content: space-between; align-items: center; padding: 3.5px 0; font-size: 12px; }
+        .data-row-sm .data-label { color: var(--text-sub); font-weight: 500; }
+        .data-row-sm .val { color: var(--text-main); font-weight: 700; font-size: 13px; }
+        .result-box {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--light-blue); padding: 6px 8px; border-radius: 7px; margin: 4px 0 9px 0; font-size: 12px;
+        }
+        .result-box .val { color: var(--primary); font-size: 14px; font-weight: 800; }
+        .col-divider { border-right: 1px dashed var(--border); padding-right: 10px; }
+        .mb-divider { border-top: 1px solid var(--border); margin: 16px 0; }
+
+        .badge-in { background: var(--success); color: #FFF; font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+        .badge-out { background: var(--danger); color: #FFF; font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+
+        .cg-graph-container { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: #FFF; overflow: hidden; }
+        .cg-graph-container canvas { width: 100%; height: 170px; display: block; }
+
+        .warning-msg {
+            background: #FFF5E5; color: #985E00; padding: 10px 12px; border-radius: 10px;
+            font-size: 12.5px; margin-bottom: 10px; border: 1px solid #FFD699; line-height: 1.4; font-weight: 600;
+        }
+        .danger-msg {
+            background: #FFE5E5; color: #CC0000; padding: 10px 12px; border-radius: 10px;
+            font-size: 12.5px; margin-bottom: 10px; border: 1px solid #FFCCCC; line-height: 1.4; font-weight: 700;
+        }
+        .ok-msg {
+            background: #E8F9EE; color: #1A7F37; padding: 10px 12px; border-radius: 10px;
+            font-size: 12.5px; margin-bottom: 10px; border: 1px solid #B6EBC5; line-height: 1.4; font-weight: 700;
+        }
+
+        /* Tables (ENAC Log & Limitations) */
+        .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+        table.enac-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: center; }
+        table.enac-tbl th { background: #2C2C2E; color: #FFF; padding: 7px 4px; font-weight: 700; }
+        table.enac-tbl td { padding: 7px 4px; border-top: 1px solid var(--border); font-weight: 600; }
+        table.enac-tbl tr:nth-child(even) td { background: #F9F9FB; }
+
+        .lim-band {
+            background: var(--dark-band); color: #FFF; font-size: 11px; font-weight: 800;
+            padding: 5px 10px; letter-spacing: 0.6px; text-transform: uppercase;
+        }
+        .lim-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 12.5px;
+        }
+        .lim-row.binding { background: #FFE5E5; color: #CC0000; font-weight: 800; }
+        .lim-row .sub { font-size: 10.5px; color: var(--text-sub); display: block; font-weight: 500; }
+        .lim-row.binding .sub { color: #CC0000; }
+
+        /* Accordion */
+        details.qrh-box { background: var(--card-bg); border-radius: 14px; padding: 12px 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.04); margin-bottom: 14px; }
+        details.qrh-box summary { font-size: 13px; font-weight: 800; color: var(--primary); cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+        details.qrh-box summary::-webkit-details-marker { display: none; }
+        .qrh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 12px; }
+        .qrh-item { background: #F8F8FA; padding: 8px; border-radius: 8px; }
+        .qrh-item b { display: block; color: var(--text-main); margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- HEADER -->
+    <div class="header">
+        <h1>EFB System<span class="brush-text">飞行愉快</span></h1>
+        <button type="button" class="header-gear-btn" onclick="toggleApiSettings()">⚙️ API</button>
+        <div class="sub-title" id="global-ac-subtitle">SOCATA TB20 TRINIDAD TXi (28V / GT)</div>
+        <div class="disclaimer-text">For reference only. Please verify before use</div>
+    </div>
+
+    <!-- CHECKWX API SETTINGS PANEL -->
+    <div id="api-settings-panel" class="api-panel">
+        <div class="card-title" style="margin-bottom:6px;">
+            <span>CheckWX API Key (Optional)</span>
+            <span style="font-size:10px;color:var(--text-sub);" id="api-key-status">Public Fallback</span>
+        </div>
+        <div class="wx-row">
+            <input type="text" id="checkwx-key-input" class="wx-input" placeholder="Paste free CheckWX API key...">
+            <button type="button" class="wx-btn" onclick="saveCheckWxKey()">Save</button>
+            <button type="button" class="wx-btn sec" onclick="clearCheckWxKey()">Clear</button>
+        </div>
+        <div style="font-size:11px; color:var(--text-sub); line-height:1.35;">
+            Leave blank to use free AviationWeather.gov public feed (dual CORS proxy fallback).
+        </div>
+    </div>
+
+    <!-- FRENCH AIRPORTS DATALIST (Populated from FR_AIRPORTS) -->
+    <datalist id="frAirportsList"></datalist>
+
+    <!-- AIRCRAFT SWITCHER -->
+    <div class="ac-switcher">
+        <button id="sw-tb10" onclick="switchAircraft('tb10')">TB10</button>
+        <button id="sw-tb20" onclick="switchAircraft('tb20')">TB20</button>
+        <button id="sw-tb20txi" class="active" onclick="switchAircraft('tb20txi')">TB20 TXi</button>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- AIRCRAFT 1: TB10                                                   -->
+    <!-- ================================================================== -->
+    <div id="ac-tb10" style="display:none;">
+        <div class="top-tabs">
+            <button id="tb10-tab-mb" class="active" onclick="switchSubTab('tb10','mb')">Mass & Balance</button>
+            <button id="tb10-tab-perf" onclick="switchSubTab('tb10','perf')">Performance</button>
+        </div>
+
+        <!-- TB10 M&B -->
+        <div id="tb10-panel-mb">
+            <div class="card">
+                <div class="input-row">
+                    <label>Aircraft Reg</label>
+                    <select id="tb10-acid-sel" onchange="document.getElementById('tb10-acid-txt').value=this.value"></select>
+                </div>
+                <div class="input-row">
+                    <label>Quick Search (2-letter)</label>
+                    <input type="text" id="tb10-acid-txt" maxlength="2" placeholder="XC" style="text-transform:uppercase;" oninput="tb10SyncSelect(this.value)">
+                </div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Spec Equip (kg)</label><input type="number" inputmode="decimal" step="any" id="tb10-specEq" placeholder="160"></div>
+                <div class="input-row"><label>Payload (kg)</label><input type="number" inputmode="decimal" step="any" id="tb10-payload" placeholder="75"></div>
+                <div class="input-row"><label>Block Fuel (kg)</label><input type="number" inputmode="decimal" step="any" id="tb10-blockFuel" placeholder="120"></div>
+                <div class="input-row"><label>Taxi Fuel (kg)</label><input type="number" inputmode="decimal" step="any" id="tb10-taxiFuel" placeholder="3"></div>
+                <div class="input-row">
+                    <label>Trip Time (min) <span class="hint" id="tb10-tf-live">(41 kg)</span></label>
+                    <input type="number" inputmode="decimal" step="any" id="tb10-tripTime" placeholder="90" oninput="tb10UpdateTripFuel()">
+                </div>
+                <div class="input-row"><label>MATOW (kg)</label><input type="number" inputmode="decimal" step="any" id="tb10-matow" placeholder="1150"></div>
+            </div>
+            <button class="calc-btn" onclick="calcTB10MB()">Calculate TB10 M&B</button>
+
+            <div id="tb10-res-mb" class="result-view">
+                <div id="tb10-mb-alerts"></div>
+                <div class="card">
+                    <div class="card-title"><span>TB10 M&B Result (kg)</span></div>
+                    <div class="grid-2col">
+                        <div>
+                            <div class="data-row-sm"><span class="data-label">BEW</span><span class="val" id="tb10-r-bew">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Spec Eq</span><span class="val" id="tb10-r-eq">-</span></div>
+                            <div class="result-box"><span class="data-label">= DOW</span><span class="val" id="tb10-r-dow">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Payload</span><span class="val" id="tb10-r-pay">-</span></div>
+                            <div class="result-box"><span class="data-label">= ZFW</span><span class="val" id="tb10-r-zfw">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Block Fuel</span><span class="val" id="tb10-r-bf">-</span></div>
+                            <div class="result-box"><span class="data-label">= Ramp Wt</span><span class="val" id="tb10-r-ramp">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Taxi Fuel</span><span class="val" id="tb10-r-tf">-</span></div>
+                            <div class="result-box"><span class="data-label">= TOW</span><span class="val" id="tb10-r-tow">-</span></div>
+                        </div>
+                        <div>
+                            <div class="data-row-sm"><span class="data-label">BEW</span><span class="val" id="tb10-r-bew2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Spec Eq</span><span class="val" id="tb10-r-eq2">-</span></div>
+                            <div class="result-box"><span class="data-label">= DOW</span><span class="val" id="tb10-r-dow2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ TOF</span><span class="val" id="tb10-r-tof">-</span></div>
+                            <div class="result-box"><span class="data-label">= Op Wt</span><span class="val" id="tb10-r-opw">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Payload</span><span class="val" id="tb10-r-pay2">-</span></div>
+                            <div class="result-box"><span class="data-label">= TOW</span><span class="val" id="tb10-r-tow2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Trip Fuel</span><span class="val" id="tb10-r-trip">-</span></div>
+                            <div class="result-box"><span class="data-label">= LW</span><span class="val" id="tb10-r-lw">-</span></div>
+                        </div>
+                    </div>
+                    <div class="mb-divider"></div>
+                    <div class="grid-2col">
+                        <div class="col-divider">
+                            <div class="card-title">Limits</div>
+                            <div class="data-row-sm"><span class="data-label">MATOW</span><span class="val" id="tb10-l-matow">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Op Wt</span><span class="val" id="tb10-l-opw">-</span></div>
+                            <div class="result-box"><span class="data-label">= All. Pay</span><span class="val" id="tb10-l-all">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Act. Pay</span><span class="val" id="tb10-l-act">-</span></div>
+                            <div class="result-box"><span class="data-label">= Underload</span><span class="val" id="tb10-l-und">-</span></div>
+                        </div>
+                        <div>
+                            <div class="card-title">CG Check</div>
+                            <div class="data-row-sm"><span class="data-label">T/O</span><div><span class="val" id="tb10-cg-to">-</span><span id="tb10-b-to" class="badge-in">IN</span></div></div>
+                            <div class="data-row-sm"><span class="data-label">Ldg</span><div><span class="val" id="tb10-cg-ldg">-</span><span id="tb10-b-ldg" class="badge-in">IN</span></div></div>
+                            <div class="cg-graph-container"><canvas id="tb10-cg-canvas"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TB10 Performance -->
+        <div id="tb10-panel-perf" style="display:none;">
+            <div class="card">
+                <div class="card-title">
+                    <span>WX & Airport Auto-Fill</span>
+                    <div class="segmented-control sm">
+                        <button id="tb10-wx-metar" class="active" onclick="setWxMode('tb10','METAR')">METAR (Now)</button>
+                        <button id="tb10-wx-taf" onclick="setWxMode('tb10','TAF')">TAF (Future)</button>
+                    </div>
+                </div>
+                <div class="wx-row">
+                    <div class="icao-box">
+                        <span class="icao-prefix">LF</span>
+                        <input type="text" id="tb10-icao" list="frAirportsList" maxlength="4" placeholder="MK" oninput="cleanIcaoInput(this)">
+                    </div>
+                    <button type="button" class="wx-btn sec" onclick="loadAirportData('tb10')">Load AD</button>
+                    <button type="button" class="wx-btn" id="tb10-fetch-btn" onclick="fetchWx('tb10')">Fetch METAR</button>
+                </div>
+                <div id="tb10-taf-box" class="taf-box">
+                    <div class="taf-pills">
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb10',1,this)">+1h</button>
+                        <button type="button" class="taf-pill active" onclick="setTafOffset('tb10',2,this)">+2h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb10',3,this)">+3h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb10',4,this)">+4h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb10',6,this)">+6h</button>
+                    </div>
+                    <div class="taf-time-row">
+                        <input type="time" id="tb10-taf-time" class="taf-time-input" onchange="updateTafTargetDisplay('tb10')">
+                        <div class="segmented-control sm" style="min-width:94px;">
+                            <button type="button" id="tb10-taf-d0" class="active" onclick="setTafDay('tb10',0)">Today</button>
+                            <button type="button" id="tb10-taf-d1" onclick="setTafDay('tb10',1)">+1d</button>
+                        </div>
+                        <span id="tb10-taf-zulu" class="taf-zulu-badge">--:--Z</span>
+                    </div>
+                </div>
+                <div class="wx-row">
+                    <input type="text" id="tb10-metar-paste" class="wx-input" placeholder="Paste METAR (Offline Fallback)...">
+                    <button type="button" class="wx-btn sec" id="tb10-parse-btn" onclick="parsePastedWx('tb10')">Parse</button>
+                </div>
+                <div id="tb10-metar-banner" class="metar-banner"></div>
+                <div id="tb10-taf-decoded" class="taf-decoded-card"></div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Mass (kg)</label>
+                    <div class="segmented-control"><button id="tb10-m1092" onclick="tb10SetMass(1092)">1092</button><button id="tb10-m1150" class="active" onclick="tb10SetMass(1150)">1150</button></div>
+                </div>
+                <div class="input-row"><label>Condition</label>
+                    <div class="segmented-control"><button id="tb10-dry" class="active" onclick="tb10SetCond('wet',false)">DRY</button><button id="tb10-wet" onclick="tb10SetCond('wet',true)">WET</button></div>
+                </div>
+                <div class="input-row"><label>Surface</label>
+                    <div class="segmented-control"><button id="tb10-paved" class="active" onclick="tb10SetCond('grass',false)">PAVED</button><button id="tb10-grass" onclick="tb10SetCond('grass',true)">GRASS</button></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Base Rwy (01-36)</label><input type="number" inputmode="decimal" step="any" id="tb10-rwyBase" placeholder="10"></div>
+                <div class="input-row"><label>Wind Dir (°)</label><input type="number" inputmode="decimal" step="any" id="tb10-windDir" placeholder="100"></div>
+                <div class="input-row"><label>Wind Speed (kt)</label><input type="number" inputmode="decimal" step="any" id="tb10-windSpeed" placeholder="0"></div>
+                <div class="input-row"><label>Elevation (ft)</label><input type="number" inputmode="decimal" step="any" id="tb10-elev" placeholder="434"></div>
+                <div class="input-row"><label>OAT (°C)</label><input type="number" inputmode="decimal" step="any" id="tb10-temp" placeholder="15"></div>
+                <div class="input-row"><label>QNH (hPa)</label><input type="number" inputmode="decimal" step="any" id="tb10-qnh" placeholder="1013"></div>
+            </div>
+            <button class="calc-btn" onclick="calcTB10Perf()">Calculate TB10 Runway</button>
+
+            <div id="tb10-res-perf" class="result-view">
+                <div id="tb10-perf-alerts"></div>
+                <div class="card" style="text-align:center;">
+                    <div class="hint" style="margin-bottom:8px;text-transform:uppercase;">Recommended Runway</div>
+                    <span class="rwy-badge" id="tb10-out-rwy">-</span>
+                    <div class="wind-stats" id="tb10-out-wind"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Required Lengths (ENAC x1.2)</div>
+                    <div class="data-row"><span class="data-label">Pressure Alt (Zp)</span><span class="val" id="tb10-out-zp">-</span></div>
+                    <div class="data-row"><span class="data-label">OAT</span><span class="val" id="tb10-out-oat">-</span></div>
+                    <div class="mb-divider"></div>
+                    <div class="data-row"><span class="data-label">Take-off Roll (RTOR)</span><span class="val" id="tb10-out-rtor">-</span></div>
+                    <div class="data-row"><span class="data-label">Take-off Dist (RTOD)</span><span class="val" id="tb10-out-rtod">-</span></div>
+                    <div class="mb-divider"></div>
+                    <div class="data-row"><span class="data-label">Landing Dist (Flaps 25°)</span><span class="val" id="tb10-out-l25">-</span></div>
+                    <div class="data-row emergency"><span class="data-label">Emergency Ldg (Flaps 0°)</span><span class="val" id="tb10-out-l0">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- AIRCRAFT 2: TB20                                                   -->
+    <!-- ================================================================== -->
+    <div id="ac-tb20" style="display:none;">
+        <div class="top-tabs">
+            <button id="tb20-tab-mb" class="active" onclick="switchSubTab('tb20','mb')">Mass & Balance</button>
+            <button id="tb20-tab-perf" onclick="switchSubTab('tb20','perf')">Perf & Limits</button>
+        </div>
+
+        <!-- TB20 M&B -->
+        <div id="tb20-panel-mb">
+            <div class="card">
+                <div class="input-row">
+                    <label>Aircraft Reg</label>
+                    <select id="tb20-acid"></select>
+                </div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Front Seats (kg)</label><input type="number" inputmode="decimal" step="any" id="tb20-front" placeholder="165"></div>
+                <div class="input-row"><label>Rear Seats (kg)</label><input type="number" inputmode="decimal" step="any" id="tb20-rear" placeholder="0"></div>
+                <div class="input-row"><label>Luggage (kg, max 65)</label><input type="number" inputmode="decimal" step="any" id="tb20-lugg" placeholder="0"></div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Block Fuel (USG)</label><input type="number" inputmode="decimal" step="any" id="tb20-bf" placeholder="66"></div>
+                <div class="input-row"><label>Taxi Fuel (USG)</label><input type="number" inputmode="decimal" step="any" id="tb20-tf" placeholder="1.5"></div>
+                <div class="input-row"><label>Trip Fuel (USG)</label><input type="number" inputmode="decimal" step="any" id="tb20-trip" placeholder="14"></div>
+            </div>
+            <button class="calc-btn" onclick="calcTB20MB()">Calculate TB20 M&B</button>
+
+            <div id="tb20-res-mb" class="result-view">
+                <div id="tb20-mb-alerts"></div>
+                <div class="card">
+                    <div class="card-title"><span>TB20 M&B Result (kg)</span></div>
+                    <div class="grid-2col">
+                        <div>
+                            <div class="data-row-sm"><span class="data-label">BEW</span><span class="val" id="tb20-r-bew">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Front</span><span class="val" id="tb20-r-f">-</span></div>
+                            <div class="result-box"><span class="data-label">= DOW</span><span class="val" id="tb20-r-dow">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Payload</span><span class="val" id="tb20-r-pay">-</span></div>
+                            <div class="result-box"><span class="data-label">= ZFW</span><span class="val" id="tb20-r-zfw">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Block Fuel</span><span class="val" id="tb20-r-bf">-</span></div>
+                            <div class="result-box"><span class="data-label">= Ramp Wt</span><span class="val" id="tb20-r-ramp">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Taxi Fuel</span><span class="val" id="tb20-r-tf">-</span></div>
+                            <div class="result-box"><span class="data-label">= TOW</span><span class="val" id="tb20-r-tow">-</span></div>
+                        </div>
+                        <div>
+                            <div class="data-row-sm"><span class="data-label">BEW</span><span class="val" id="tb20-r-bew2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Front</span><span class="val" id="tb20-r-f2">-</span></div>
+                            <div class="result-box"><span class="data-label">= DOW</span><span class="val" id="tb20-r-dow2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ TOF</span><span class="val" id="tb20-r-tof">-</span></div>
+                            <div class="result-box"><span class="data-label">= Op Wt</span><span class="val" id="tb20-r-opw">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Payload</span><span class="val" id="tb20-r-pay2">-</span></div>
+                            <div class="result-box"><span class="data-label">= TOW</span><span class="val" id="tb20-r-tow2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Trip Fuel</span><span class="val" id="tb20-r-trip">-</span></div>
+                            <div class="result-box"><span class="data-label" id="tb20-lbl-lw">= LW</span><span class="val" id="tb20-r-lw">-</span></div>
+                        </div>
+                    </div>
+                    <div class="mb-divider"></div>
+                    <div class="grid-2col">
+                        <div class="col-divider">
+                            <div class="card-title">Limits</div>
+                            <div class="data-row-sm"><span class="data-label">MATOW</span><span class="val">1400</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Op Wt</span><span class="val" id="tb20-l-opw">-</span></div>
+                            <div class="result-box"><span class="data-label">= All. Pay</span><span class="val" id="tb20-l-all">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Act. Pay</span><span class="val" id="tb20-l-act">-</span></div>
+                            <div class="result-box"><span class="data-label">= Underload</span><span class="val" id="tb20-l-und">-</span></div>
+                        </div>
+                        <div>
+                            <div class="card-title">CG Check</div>
+                            <div class="data-row-sm"><span class="data-label">T/O</span><div><span class="val" id="tb20-cg-to">-</span><span id="tb20-b-to" class="badge-in">IN</span></div></div>
+                            <div class="data-row-sm"><span class="data-label">Ldg</span><div><span class="val" id="tb20-cg-ldg">-</span><span id="tb20-b-ldg" class="badge-in">IN</span></div></div>
+                            <div class="cg-graph-container"><canvas id="tb20-cg-canvas"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TB20 Performance & RTOW -->
+        <div id="tb20-panel-perf" style="display:none;">
+            <div class="card">
+                <div class="card-title">
+                    <span>WX & Airport Auto-Fill</span>
+                    <div class="segmented-control sm">
+                        <button id="tb20-wx-metar" class="active" onclick="setWxMode('tb20','METAR')">METAR (Now)</button>
+                        <button id="tb20-wx-taf" onclick="setWxMode('tb20','TAF')">TAF (Future)</button>
+                    </div>
+                </div>
+                <div class="wx-row">
+                    <div class="icao-box">
+                        <span class="icao-prefix">LF</span>
+                        <input type="text" id="tb20-icao" list="frAirportsList" maxlength="4" placeholder="MK" oninput="cleanIcaoInput(this)">
+                    </div>
+                    <button type="button" class="wx-btn sec" onclick="loadAirportData('tb20')">Load AD</button>
+                    <button type="button" class="wx-btn" id="tb20-fetch-btn" onclick="fetchWx('tb20')">Fetch METAR</button>
+                </div>
+                <div id="tb20-taf-box" class="taf-box">
+                    <div class="taf-pills">
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20',1,this)">+1h</button>
+                        <button type="button" class="taf-pill active" onclick="setTafOffset('tb20',2,this)">+2h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20',3,this)">+3h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20',4,this)">+4h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20',6,this)">+6h</button>
+                    </div>
+                    <div class="taf-time-row">
+                        <input type="time" id="tb20-taf-time" class="taf-time-input" onchange="updateTafTargetDisplay('tb20')">
+                        <div class="segmented-control sm" style="min-width:94px;">
+                            <button type="button" id="tb20-taf-d0" class="active" onclick="setTafDay('tb20',0)">Today</button>
+                            <button type="button" id="tb20-taf-d1" onclick="setTafDay('tb20',1)">+1d</button>
+                        </div>
+                        <span id="tb20-taf-zulu" class="taf-zulu-badge">--:--Z</span>
+                    </div>
+                </div>
+                <div class="wx-row">
+                    <input type="text" id="tb20-metar-paste" class="wx-input" placeholder="Paste METAR (Offline Fallback)...">
+                    <button type="button" class="wx-btn sec" id="tb20-parse-btn" onclick="parsePastedWx('tb20')">Parse</button>
+                </div>
+                <div id="tb20-metar-banner" class="metar-banner"></div>
+                <div id="tb20-taf-decoded" class="taf-decoded-card"></div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Condition</label>
+                    <div class="segmented-control"><button id="tb20-dry" class="active" onclick="tb20SetCond('wet',false)">DRY</button><button id="tb20-wet" onclick="tb20SetCond('wet',true)">WET</button></div>
+                </div>
+                <div class="input-row"><label>Surface</label>
+                    <div class="segmented-control"><button id="tb20-paved" class="active" onclick="tb20SetCond('grass',false)">PAVED</button><button id="tb20-grass" onclick="tb20SetCond('grass',true)">GRASS</button></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="input-row"><label>Base Rwy (01-36)</label><input type="number" inputmode="decimal" step="any" id="tb20-rwyBase" placeholder="03"></div>
+                <div class="input-row"><label>Wind Dir (°)</label><input type="number" inputmode="decimal" step="any" id="tb20-windDir" placeholder="360"></div>
+                <div class="input-row"><label>Wind Speed (kt)</label><input type="number" inputmode="decimal" step="any" id="tb20-windSpeed" placeholder="0"></div>
+                <div class="input-row"><label>Elevation (ft)</label><input type="number" inputmode="decimal" step="any" id="tb20-elev" placeholder="434"></div>
+                <div class="input-row"><label>OAT (°C)</label><input type="number" inputmode="decimal" step="any" id="tb20-temp" placeholder="15"></div>
+                <div class="input-row"><label>QNH (hPa)</label><input type="number" inputmode="decimal" step="any" id="tb20-qnh" placeholder="1013"></div>
+            </div>
+            <button class="calc-btn" onclick="calcTB20Perf()">Calculate TB20 Runway</button>
+
+            <div id="tb20-res-perf" class="result-view">
+                <div id="tb20-perf-alerts"></div>
+                <div class="card" style="text-align:center;">
+                    <div class="hint" style="margin-bottom:8px;text-transform:uppercase;">Recommended Runway</div>
+                    <span class="rwy-badge" id="tb20-out-rwy">-</span>
+                    <div class="wind-stats" id="tb20-out-wind"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Required Lengths (ENAC x1.2)</div>
+                    <div class="data-row"><span class="data-label">Pressure Alt (Zp)</span><span class="val" id="tb20-out-zp">-</span></div>
+                    <div class="data-row"><span class="data-label">OAT</span><span class="val" id="tb20-out-oat">-</span></div>
+                    <div class="mb-divider"></div>
+                    <div class="data-row"><span class="data-label">Take-off Roll (RTOR)</span><span class="val" id="tb20-out-rtor">-</span></div>
+                    <div class="data-row"><span class="data-label">Take-off Dist (RTOD)</span><span class="val" id="tb20-out-rtod">-</span></div>
+                    <div class="mb-divider"></div>
+                    <div class="data-row"><span class="data-label">Landing Dist (Flaps 40°)</span><span class="val" id="tb20-out-l40">-</span></div>
+                    <div class="data-row"><span class="data-label">Landing Dist (Flaps 10°)</span><span class="val" id="tb20-out-l10">-</span></div>
+                    <div class="data-row emergency"><span class="data-label">Emergency Ldg (Flaps 0°)</span><span class="val" id="tb20-out-l0">-</span></div>
+                </div>
+            </div>
+
+            <!-- TB20 RTOW Limitations -->
+            <div class="card">
+                <div class="card-title">TB20 Limitations (RTOW)</div>
+                <div class="wx-row" style="margin-bottom:8px;">
+                    <div class="icao-box">
+                        <span class="icao-prefix">LF</span>
+                        <input type="text" id="tb20-lim-icao" list="frAirportsList" maxlength="4" placeholder="MK" oninput="cleanIcaoInput(this); loadLimAirport('tb20', true)">
+                    </div>
+                    <button type="button" class="wx-btn sec" onclick="loadLimAirport('tb20')">Load AD</button>
+                    <button type="button" class="wx-btn" onclick="fetchLimWx('tb20','METAR')">METAR</button>
+                    <button type="button" class="wx-btn sec" onclick="fetchLimWx('tb20','TAF')">TAF</button>
+                </div>
+                <div class="taf-time-row" style="margin-bottom:6px;">
+                    <span class="hint" style="font-weight:700;">TAF UTC:</span>
+                    <input type="time" id="lim-tb20-taf-time" class="taf-time-input" style="width:94px !important;padding:4px 6px !important;font-size:12px !important;" onchange="updateLimTafDisplay('tb20')">
+                    <div class="segmented-control sm" style="min-width:86px;">
+                        <button type="button" id="lim-tb20-taf-d0" class="active" onclick="setLimTafDay('tb20',0)">Today</button>
+                        <button type="button" id="lim-tb20-taf-d1" onclick="setLimTafDay('tb20',1)">+1d</button>
+                    </div>
+                    <span id="lim-tb20-taf-zulu" class="taf-zulu-badge" style="font-size:10px;padding:4px 6px;">--:--Z</span>
+                </div>
+                <div id="lim-status-tb20" class="lim-wx-status"></div>
+                <div class="input-row"><label>LDA (m) / Slope (%)</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20-lim-lda" placeholder="2050"><input type="number" inputmode="decimal" step="any" id="tb20-lim-slope" placeholder="0"></div></div>
+                <div class="input-row"><label>Elev (ft) / QNH</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20-lim-elev" placeholder="434"><input type="number" inputmode="decimal" step="any" id="tb20-lim-qnh" placeholder="1013"></div></div>
+                <div class="input-row"><label>OAT (°C) / HW (kt)</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20-lim-oat" placeholder="15"><input type="number" inputmode="decimal" step="any" id="tb20-lim-hw" placeholder="0"></div></div>
+                <div class="input-row"><label>Trip Fuel (USG)</label><input type="number" inputmode="decimal" step="any" id="tb20-lim-trip" placeholder="14"></div>
+                <div class="input-row" style="border-bottom:none;">
+                    <div class="segmented-control sm"><button id="tb20-lim-dry" class="active" onclick="tb20SetLimCond('wet',false)">DRY</button><button id="tb20-lim-wet" onclick="tb20SetLimCond('wet',true)">WET</button></div>
+                    <div class="segmented-control sm"><button id="tb20-lim-paved" class="active" onclick="tb20SetLimCond('grass',false)">PAVED</button><button id="tb20-lim-grass" onclick="tb20SetLimCond('grass',true)">GRASS</button></div>
+                </div>
+            </div>
+            <button class="calc-btn orange" onclick="calcTB20Lim()">Calculate TB20 RTOW</button>
+
+            <div id="tb20-res-lim" class="result-view">
+                <div class="card">
+                    <div class="card-title">TB20 RTOW Result</div>
+                    <div class="data-row"><span class="data-label">Max Runway Limit</span><span class="val" id="tb20-out-rlw">-</span></div>
+                    <div class="data-row"><span class="data-label">Runway + Fuel Used</span><span class="val" id="tb20-out-rf">-</span></div>
+                    <div class="data-row"><span class="data-label">MLW + Fuel Used</span><span class="val" id="tb20-out-mf">-</span></div>
+                    <div class="result-box" style="margin-top:8px;"><span class="data-label" style="font-weight:800;color:var(--primary);">RTOW</span><span class="val" id="tb20-out-rtow" style="font-size:17px;">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- AIRCRAFT 2B: TB20 TXi (28V & GT - ENAC OM-B Ed1 2025/2026)         -->
+    <!-- ================================================================== -->
+    <div id="ac-tb20txi" style="display:block;">
+        <div class="top-tabs">
+            <button id="tb20txi-tab-mb" class="active" onclick="switchSubTab('tb20txi','mb')">M&B</button>
+            <button id="tb20txi-tab-fuel" onclick="switchSubTab('tb20txi','fuel')">Fuel & Cruise</button>
+            <button id="tb20txi-tab-perf" onclick="switchSubTab('tb20txi','perf')">Perf & Limits</button>
+        </div>
+
+        <!-- TB20 TXi TAB 1: M&B -->
+        <div id="tb20txi-panel-mb">
+            <div class="card">
+                <div class="input-row">
+                    <label>Aircraft Reg <span class="hint" id="tb20txi-type-badge">(28V)</span></label>
+                    <select id="tb20txi-acid" onchange="tb20txiOnSelectAc()"></select>
+                </div>
+                <div class="input-row">
+                    <label>Cabin Config</label>
+                    <div class="segmented-control">
+                        <button id="tb20txi-cfg-pax" class="active" onclick="tb20txiSetCabin('PAX')">PAX (Rear)</button>
+                        <button id="tb20txi-cfg-cargo" onclick="tb20txiSetCabin('CARGO')">CARGO (260kg)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span>Occupants & Baggage (kg)</span><span class="hint">Std Crew 85 kg</span></div>
+                <div class="input-row"><label>Front Seats <span class="hint">(1.155 m)</span></label><input type="number" inputmode="decimal" step="any" id="tb20txi-front" placeholder="165"></div>
+                <div class="input-row" id="tb20txi-rear-row"><label>Rear Seats <span class="hint">(max 231 kg)</span></label><input type="number" inputmode="decimal" step="any" id="tb20txi-rear" placeholder="0"></div>
+                <div class="input-row" id="tb20txi-cargo-row" style="display:none;"><label>Cargo Load <span class="hint">(max 260 kg @ 1.90m)</span></label><input type="number" inputmode="decimal" step="any" id="tb20txi-cargo" placeholder="0"></div>
+                <div class="input-row"><label>Luggage <span class="hint" id="tb20txi-lugg-lim">(max 60/65 kg)</span></label><input type="number" inputmode="decimal" step="any" id="tb20txi-lugg" placeholder="0"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>Fuel (Max 86.2 USG / 326 L)</span>
+                    <div class="segmented-control sm">
+                        <button id="tb20txi-fu-usg" class="active" onclick="tb20txiSetFuelUnit('USG')">USG</button>
+                        <button id="tb20txi-fu-l" onclick="tb20txiSetFuelUnit('L')">LITERS</button>
+                    </div>
+                </div>
+                <div class="input-row"><label>Block Fuel</label><input type="number" inputmode="decimal" step="any" id="tb20txi-bf" placeholder="56"></div>
+                <div class="input-row"><label>Taxi Fuel <span class="hint">(Std 1.5 USG)</span></label><input type="number" inputmode="decimal" step="any" id="tb20txi-tf" placeholder="1.5"></div>
+                <div class="input-row"><label>Trip Fuel</label><input type="number" inputmode="decimal" step="any" id="tb20txi-trip" placeholder="20"></div>
+            </div>
+
+            <button class="calc-btn" onclick="calcTB20TXiMB()">Calculate TB20 TXi M&B</button>
+
+            <div id="tb20txi-res-mb" class="result-view">
+                <div id="tb20txi-mb-alerts"></div>
+                <div class="card">
+                    <div class="card-title"><span>TB20 TXi M&B Result (kg)</span><span class="hint" id="tb20txi-vref-badge">Vref: -</span></div>
+                    <div class="grid-2col">
+                        <div>
+                            <div class="data-row-sm"><span class="data-label">BEW</span><span class="val" id="tb20txi-r-bew">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Front</span><span class="val" id="tb20txi-r-f">-</span></div>
+                            <div class="result-box"><span class="data-label">= DOW</span><span class="val" id="tb20txi-r-dow">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Payload</span><span class="val" id="tb20txi-r-pay">-</span></div>
+                            <div class="result-box"><span class="data-label">= ZFW</span><span class="val" id="tb20txi-r-zfw">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Block Fuel</span><span class="val" id="tb20txi-r-bf">-</span></div>
+                            <div class="result-box"><span class="data-label">= Ramp Wt</span><span class="val" id="tb20txi-r-ramp">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Taxi Fuel</span><span class="val" id="tb20txi-r-tf">-</span></div>
+                            <div class="result-box"><span class="data-label">= TOM (1400)</span><span class="val" id="tb20txi-r-tow">-</span></div>
+                        </div>
+                        <div>
+                            <div class="data-row-sm"><span class="data-label">BEW</span><span class="val" id="tb20txi-r-bew2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Front</span><span class="val" id="tb20txi-r-f2">-</span></div>
+                            <div class="result-box"><span class="data-label">= DOW</span><span class="val" id="tb20txi-r-dow2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ TOF</span><span class="val" id="tb20txi-r-tof">-</span></div>
+                            <div class="result-box"><span class="data-label">= Op Wt</span><span class="val" id="tb20txi-r-opw">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">+ Payload</span><span class="val" id="tb20txi-r-pay2">-</span></div>
+                            <div class="result-box"><span class="data-label">= TOM</span><span class="val" id="tb20txi-r-tow2">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Trip Fuel</span><span class="val" id="tb20txi-r-trip">-</span></div>
+                            <div class="result-box"><span class="data-label">= LM (1400)</span><span class="val" id="tb20txi-r-lw">-</span></div>
+                        </div>
+                    </div>
+                    <div class="mb-divider"></div>
+                    <div class="grid-2col">
+                        <div class="col-divider">
+                            <div class="card-title">Limits</div>
+                            <div class="data-row-sm"><span class="data-label">MATOW</span><span class="val" id="tb20txi-l-matow">1400</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Op Wt</span><span class="val" id="tb20txi-l-opw">-</span></div>
+                            <div class="result-box"><span class="data-label">= All. Pay</span><span class="val" id="tb20txi-l-all">-</span></div>
+                            <div class="data-row-sm"><span class="data-label">- Act. Pay</span><span class="val" id="tb20txi-l-act">-</span></div>
+                            <div class="result-box"><span class="data-label">= Underload</span><span class="val" id="tb20txi-l-und">-</span></div>
+                        </div>
+                        <div>
+                            <div class="card-title">CG Check (m)</div>
+                            <div class="data-row-sm"><span class="data-label">T/O</span><div><span class="val" id="tb20txi-cg-to">-</span><span id="tb20txi-b-to" class="badge-in">IN</span></div></div>
+                            <div class="data-row-sm"><span class="data-label">Ldg</span><div><span class="val" id="tb20txi-cg-ldg">-</span><span id="tb20txi-b-ldg" class="badge-in">IN</span></div></div>
+                            <div class="cg-graph-container"><canvas id="tb20txi-cg-canvas"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TB20 TXi TAB 2: FUEL POLICY & CRUISE PERFORMANCE -->
+        <div id="tb20txi-panel-fuel" style="display:none;">
+            <div class="card">
+                <div class="card-title">ENAC TB20 TXi Fuel Policy (USG)</div>
+                <div class="input-row"><label>Leg Fuel (Climb/Crz/Desc)</label><input type="number" inputmode="decimal" step="any" id="txi-f-leg" placeholder="14" oninput="tb20txiCalcFuel()"></div>
+                <div class="input-row"><label>Arrival Procedure (Std 2.5)</label><input type="number" inputmode="decimal" step="any" id="txi-f-arr" placeholder="2.5" oninput="tb20txiCalcFuel()"></div>
+                <div class="input-row"><label>Alternate Mode</label>
+                    <div class="segmented-control sm">
+                        <button id="txi-f-alt-yes" class="active" onclick="tb20txiSetAltMode(true)">WITH ALT</button>
+                        <button id="txi-f-alt-no" onclick="tb20txiSetAltMode(false)">NO ALT (4)</button>
+                    </div>
+                </div>
+                <div class="input-row" id="txi-f-alt-row"><label>Alt Fuel <span class="hint">(Leg + 2.5 Arr)</span></label><input type="number" inputmode="decimal" step="any" id="txi-f-alt" placeholder="6" oninput="tb20txiCalcFuel()"></div>
+                <div class="input-row"><label>Taxi Fuel (Std 1.5)</label><input type="number" inputmode="decimal" step="any" id="txi-f-taxi" placeholder="1.5" oninput="tb20txiCalcFuel()"></div>
+                <div class="input-row"><label>Extra Fuel</label><input type="number" inputmode="decimal" step="any" id="txi-f-extra" placeholder="0" oninput="tb20txiCalcFuel()"></div>
+                <div class="input-row"><label>Actual Block Fuel (Max 86.2)</label><input type="number" inputmode="decimal" step="any" id="txi-f-block" placeholder="45" oninput="tb20txiCalcFuel()"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Fuel Summary (QRH p.5)</div>
+                <div id="txi-f-alerts"></div>
+                <div class="data-row"><span class="data-label">Trip Fuel (Leg + Arr)</span><span class="val" id="txi-fo-trip">-</span></div>
+                <div class="data-row-sm"><span class="data-label">Contingency (max 1.5 / 5%)</span><span class="val" id="txi-fo-cont">-</span></div>
+                <div class="data-row-sm"><span class="data-label">Alternate Fuel</span><span class="val" id="txi-fo-alt">-</span></div>
+                <div class="data-row-sm"><span class="data-label">Final Reserve (FRF)</span><span class="val">10.5 USG</span></div>
+                <div class="result-box"><span class="data-label" style="font-weight:700;">Mini T/O Fuel</span><span class="val" id="txi-fo-minito">-</span></div>
+                <div class="result-box"><span class="data-label" style="font-weight:700;">CPT Decision Fuel</span><span class="val" id="txi-fo-cpt">-</span></div>
+                <button type="button" class="calc-btn green" style="margin-top:8px;margin-bottom:0;" onclick="tb20txiSyncFuelToAll()">Sync Fuel to M&B & Limits</button>
+            </div>
+
+            <!-- CRUISE PERFORMANCE CALCULATOR (QRH p.9-16) -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Cruise Performance (2300 RPM)</span>
+                    <span class="hint" id="txi-crz-type">28V Non-GT</span>
+                </div>
+                <div class="input-row"><label>Power Setting</label>
+                    <div class="segmented-control">
+                        <button id="txi-crz-55" onclick="tb20txiSetCruiseMode(55)">55% Econ (12.6)</button>
+                        <button id="txi-crz-65" class="active" onclick="tb20txiSetCruiseMode(65)">65% Norm (14.0)</button>
+                    </div>
+                </div>
+                <div class="input-row"><label>Cruise Zp (ft)</label><input type="number" inputmode="decimal" step="any" id="txi-crz-zp" placeholder="5000" oninput="tb20txiCalcCruise()"></div>
+                <div class="input-row"><label>OAT (°C) <span class="hint" id="txi-crz-disa-lbl">(ISA+0)</span></label><input type="number" inputmode="decimal" step="any" id="txi-crz-oat" placeholder="5" oninput="tb20txiCalcCruise()"></div>
+                <div class="mb-divider"></div>
+                <div class="grid-2col">
+                    <div class="result-box" style="margin:0;"><span class="data-label">MP (in.Hg)</span><span class="val" id="txi-crz-mp">-</span></div>
+                    <div class="result-box" style="margin:0;"><span class="data-label">Fuel Flow</span><span class="val" id="txi-crz-ff">14.0 USG/h</span></div>
+                    <div class="result-box" style="margin:0;"><span class="data-label">KIAS</span><span class="val" id="txi-crz-kias">-</span></div>
+                    <div class="result-box" style="margin:0;"><span class="data-label">TAS</span><span class="val" id="txi-crz-tas">-</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TB20 TXi TAB 3: PERFORMANCE, LIMITS & QRH -->
+        <div id="tb20txi-panel-perf" style="display:none;">
+            <div class="card">
+                <div class="card-title">
+                    <span>WX & Airport Auto-Fill</span>
+                    <div class="segmented-control sm">
+                        <button id="tb20txi-wx-metar" class="active" onclick="setWxMode('tb20txi','METAR')">METAR (Now)</button>
+                        <button id="tb20txi-wx-taf" onclick="setWxMode('tb20txi','TAF')">TAF (Future)</button>
+                    </div>
+                </div>
+                <div class="wx-row">
+                    <div class="icao-box">
+                        <span class="icao-prefix">LF</span>
+                        <input type="text" id="tb20txi-icao" list="frAirportsList" maxlength="4" placeholder="MK" oninput="cleanIcaoInput(this)">
+                    </div>
+                    <button type="button" class="wx-btn sec" onclick="loadAirportData('tb20txi')">Load AD</button>
+                    <button type="button" class="wx-btn" id="tb20txi-fetch-btn" onclick="fetchWx('tb20txi')">Fetch METAR</button>
+                </div>
+                <div id="tb20txi-taf-box" class="taf-box">
+                    <div class="taf-pills">
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20txi',1,this)">+1h</button>
+                        <button type="button" class="taf-pill active" onclick="setTafOffset('tb20txi',2,this)">+2h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20txi',3,this)">+3h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20txi',4,this)">+4h</button>
+                        <button type="button" class="taf-pill" onclick="setTafOffset('tb20txi',6,this)">+6h</button>
+                    </div>
+                    <div class="taf-time-row">
+                        <input type="time" id="tb20txi-taf-time" class="taf-time-input" onchange="updateTafTargetDisplay('tb20txi')">
+                        <div class="segmented-control sm" style="min-width:94px;">
+                            <button type="button" id="tb20txi-taf-d0" class="active" onclick="setTafDay('tb20txi',0)">Today</button>
+                            <button type="button" id="tb20txi-taf-d1" onclick="setTafDay('tb20txi',1)">+1d</button>
+                        </div>
+                        <span id="tb20txi-taf-zulu" class="taf-zulu-badge">--:--Z</span>
+                    </div>
+                </div>
+                <div class="wx-row">
+                    <input type="text" id="tb20txi-metar-paste" class="wx-input" placeholder="Paste METAR (Offline Fallback)...">
+                    <button type="button" class="wx-btn sec" id="tb20txi-parse-btn" onclick="parsePastedWx('tb20txi')">Parse</button>
+                </div>
+                <div id="tb20txi-metar-banner" class="metar-banner"></div>
+                <div id="tb20txi-taf-decoded" class="taf-decoded-card"></div>
+            </div>
+
+            <div class="card">
+                <div class="input-row"><label>Condition</label>
+                    <div class="segmented-control">
+                        <button id="tb20txi-dry" class="active" onclick="tb20txiSetCond('cond','DRY')">DRY</button>
+                        <button id="tb20txi-wet" onclick="tb20txiSetCond('cond','WET')">WET</button>
+                        <button id="tb20txi-con" onclick="tb20txiSetCond('cond','CONTAM')">CONTAM</button>
+                    </div>
+                </div>
+                <div class="input-row"><label>Surface</label>
+                    <div class="segmented-control">
+                        <button id="tb20txi-paved" class="active" onclick="tb20txiSetCond('surf','PAVED')">PAVED</button>
+                        <button id="tb20txi-grass" onclick="tb20txiSetCond('surf','GRASS')">GRASS</button>
+                    </div>
+                </div>
+                <div class="input-row"><label>Base Rwy (01-36)</label><input type="number" inputmode="decimal" step="any" id="tb20txi-rwyBase" placeholder="10"></div>
+                <div class="input-row"><label>Wind Dir (°) / Spd (kt)</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20txi-windDir" placeholder="100"><input type="number" inputmode="decimal" step="any" id="tb20txi-windSpeed" placeholder="0"></div></div>
+                <div class="input-row"><label>Elev (ft) / QNH (hPa)</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20txi-elev" placeholder="434"><input type="number" inputmode="decimal" step="any" id="tb20txi-qnh" placeholder="1013"></div></div>
+                <div class="input-row"><label>OAT (°C)</label><input type="number" inputmode="decimal" step="any" id="tb20txi-temp" placeholder="15"></div>
+            </div>
+            <button class="calc-btn" onclick="calcTB20TXiPerf()">Calculate TB20 TXi Runway</button>
+
+            <div id="tb20txi-res-perf" class="result-view">
+                <div id="tb20txi-perf-alerts"></div>
+                <div class="card" style="text-align:center;">
+                    <div class="hint" style="margin-bottom:8px;text-transform:uppercase;">Recommended Runway</div>
+                    <span class="rwy-badge" id="tb20txi-out-rwy">-</span>
+                    <div class="wind-stats" id="tb20txi-out-wind"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Required Lengths (ENAC x1.2 · Contam x1.5)</div>
+                    <div class="data-row"><span class="data-label">Pressure Alt (Zp) / ΔISA</span><span class="val" id="tb20txi-out-zp">-</span></div>
+                    <div class="mb-divider"></div>
+                    <div class="data-row"><span class="data-label">Take-off Roll (RTOR)</span><span class="val" id="tb20txi-out-rtor">-</span></div>
+                    <div class="data-row"><span class="data-label">Take-off Dist (RTOD)</span><span class="val" id="tb20txi-out-rtod">-</span></div>
+                    <div class="mb-divider"></div>
+                    <div class="data-row"><span class="data-label">Landing Dist (Flaps 40°)</span><span class="val" id="tb20txi-out-l40">-</span></div>
+                    <div class="data-row"><span class="data-label">Landing Dist (Flaps 10°)</span><span class="val" id="tb20txi-out-l10">-</span></div>
+                    <div class="data-row emergency"><span class="data-label">Emergency Ldg (Flaps 0°)</span><span class="val" id="tb20txi-out-l0">-</span></div>
+                </div>
+            </div>
+
+            <!-- TB20 TXi RTOW Limitations -->
+            <div class="card">
+                <div class="card-title">TB20 TXi Limitations (RTOW · MLM 1400 kg)</div>
+                <div class="wx-row" style="margin-bottom:8px;">
+                    <div class="icao-box">
+                        <span class="icao-prefix">LF</span>
+                        <input type="text" id="tb20txi-lim-icao" list="frAirportsList" maxlength="4" placeholder="MK" oninput="cleanIcaoInput(this); loadLimAirport('tb20txi', true)">
+                    </div>
+                    <button type="button" class="wx-btn sec" onclick="loadLimAirport('tb20txi')">Load AD</button>
+                    <button type="button" class="wx-btn" onclick="fetchLimWx('tb20txi','METAR')">METAR</button>
+                    <button type="button" class="wx-btn sec" onclick="fetchLimWx('tb20txi','TAF')">TAF</button>
+                </div>
+                <div class="taf-time-row" style="margin-bottom:6px;">
+                    <span class="hint" style="font-weight:700;">TAF UTC:</span>
+                    <input type="time" id="lim-tb20txi-taf-time" class="taf-time-input" style="width:94px !important;padding:4px 6px !important;font-size:12px !important;" onchange="updateLimTafDisplay('tb20txi')">
+                    <div class="segmented-control sm" style="min-width:86px;">
+                        <button type="button" id="lim-tb20txi-taf-d0" class="active" onclick="setLimTafDay('tb20txi',0)">Today</button>
+                        <button type="button" id="lim-tb20txi-taf-d1" onclick="setLimTafDay('tb20txi',1)">+1d</button>
+                    </div>
+                    <span id="lim-tb20txi-taf-zulu" class="taf-zulu-badge" style="font-size:10px;padding:4px 6px;">--:--Z</span>
+                </div>
+                <div id="lim-status-tb20txi" class="lim-wx-status"></div>
+                <div class="input-row"><label>LDA (m) / Slope (%)</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-lda" placeholder="1933"><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-slope" placeholder="0"></div></div>
+                <div class="input-row"><label>Elev (ft) / QNH</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-elev" placeholder="434"><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-qnh" placeholder="1013"></div></div>
+                <div class="input-row"><label>OAT (°C) / HW (kt)</label><div class="dual-input"><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-oat" placeholder="15"><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-hw" placeholder="0"></div></div>
+                <div class="input-row"><label>Trip Fuel (USG)</label><input type="number" inputmode="decimal" step="any" id="tb20txi-lim-trip" placeholder="20"></div>
+                <div class="input-row" style="border-bottom:none;">
+                    <div class="segmented-control sm">
+                        <button id="tb20txi-lim-dry" class="active" onclick="tb20txiSetLimCond('cond','DRY')">DRY</button>
+                        <button id="tb20txi-lim-wet" onclick="tb20txiSetLimCond('cond','WET')">WET</button>
+                        <button id="tb20txi-lim-con" onclick="tb20txiSetLimCond('cond','CONTAM')">CON</button>
+                    </div>
+                    <div class="segmented-control sm">
+                        <button id="tb20txi-lim-paved" class="active" onclick="tb20txiSetLimCond('surf','PAVED')">PAVED</button>
+                        <button id="tb20txi-lim-grass" onclick="tb20txiSetLimCond('surf','GRASS')">GRASS</button>
+                    </div>
+                </div>
+            </div>
+            <button class="calc-btn orange" onclick="calcTB20TXiLim()">Calculate TB20 TXi RTOW</button>
+
+            <div id="tb20txi-res-lim" class="result-view">
+                <div class="card">
+                    <div class="card-title">TB20 TXi RTOW Result</div>
+                    <div class="data-row"><span class="data-label">Max Runway Limit</span><span class="val" id="tb20txi-out-rlw">-</span></div>
+                    <div class="data-row"><span class="data-label">Runway + Fuel Used</span><span class="val" id="tb20txi-out-rf">-</span></div>
+                    <div class="data-row"><span class="data-label">MLM (1400) + Fuel Used</span><span class="val" id="tb20txi-out-mf">-</span></div>
+                    <div class="result-box" style="margin-top:8px;"><span class="data-label" style="font-weight:800;color:var(--primary);">RTOW (Synced to M&B)</span><span class="val" id="tb20txi-out-rtow" style="font-size:17px;">-</span></div>
+                </div>
+            </div>
+
+            <!-- TB20 TXi QRH QUICK REFERENCE ACCORDION -->
+            <details class="qrh-box">
+                <summary><span>📘 TB20 TXi QRH Quick Reference</span><span>▼</span></summary>
+                <div class="qrh-grid">
+                    <div class="qrh-item"><b>Mass Limits</b>MTOM: 1400 kg<br>MLM: 1400 kg (28V/GT)<br>Rear: 231 | Bag: 60/65<br>Cargo: 260 kg @ 1.90m</div>
+                    <div class="qrh-item"><b>Wind & Rwy</b>XW: 25 kt | TW: 10 kt<br>Contam: XW 5 / TW 0<br>Contam Factor: ×1.5<br>Slope: ±2%</div>
+                    <div class="qrh-item"><b>Airspeeds (KIAS)</b>VNE 187 | VNO 150<br>VA 129 | VLO 129 | VLE 139<br>VFE 10°: 129 | 40°: 103<br>Vr 71 | Vx 85 | Vy 95</div>
+                    <div class="qrh-item"><b>Stall (0°/30°/45°)</b>Clean: 70 / 75 / 83<br>T/O (10°): 65 / 70 / 77<br>Ldg (40°): 59 / 63 / 70<br>Vref: 64–76 kt</div>
+                    <div class="qrh-item"><b>Engine (IO-540)</b>250 BHP @ 2575 RPM<br>CHT Max: 260°C<br>Oil: 118°C, 25–100 psi<br>Sky-Tec: 10s/20s×6/30m</div>
+                    <div class="qrh-item"><b>GFC 500 & ESP</b>AP: 80–182 kt (ENAC)<br>Min: 200' App / 800'<br>Fuel Imbal: Max 15 USG<br>ESP: 45° Roll, +20/-15°</div>
+                </div>
+            </details>
+        </div>
+    </div>
+</div>
+
+<script>
+// ======================================================================
+// 1. CORE NAVIGATION & MATH UTILITIES
+// ======================================================================
+const AC_SUBTITLES = {
+    tb10: 'SOCATA TB10 TOBAGO',
+    tb20: 'SOCATA TB20 TRINIDAD',
+    tb20txi: 'SOCATA TB20 TRINIDAD TXi (28V / GT)'
+};
+
+window.switchAircraft = function(ac) {
+    ['tb10', 'tb20', 'tb20txi'].forEach(k => {
+        const sw = document.getElementById(`sw-${k}`);
+        const panel = document.getElementById(`ac-${k}`);
+        if (sw) sw.classList.toggle('active', k === ac);
+        if (panel) panel.style.display = k === ac ? 'block' : 'none';
+    });
+    const sub = document.getElementById('global-ac-subtitle');
+    if (sub) sub.innerText = AC_SUBTITLES[ac] || '';
+};
+
+window.switchSubTab = function(ac, tab) {
+    const tabs = ac === 'tb20txi' ? ['mb', 'fuel', 'perf'] : ['mb', 'perf'];
+    tabs.forEach(t => {
+        const btn = document.getElementById(`${ac}-tab-${t}`);
+        const pnl = document.getElementById(`${ac}-panel-${t}`);
+        if (btn) btn.classList.toggle('active', t === tab);
+        if (pnl) pnl.style.display = t === tab ? 'block' : 'none';
+    });
+};
+
+function getNum(id, def = 0) {
+    const el = document.getElementById(id);
+    if (!el) return def;
+    const raw = el.value !== '' ? el.value : el.placeholder;
+    const val = parseFloat(raw);
+    return isNaN(val) ? def : val;
+}
+
+function linInterp(x, xs, ys) {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
+    let i = 0;
+    while (i < xs.length - 2 && x > xs[i + 1]) i++;
+    const r = (x - xs[i]) / (xs[i + 1] - xs[i]);
+    return ys[i] + r * (ys[i + 1] - ys[i]);
+}
+
+function biInterp(t, z, T_ax, Z_ax, table) {
+    const tc = Math.max(T_ax[0], Math.min(T_ax[T_ax.length - 1], t));
+    const zc = Math.max(Z_ax[0], Math.min(Z_ax[Z_ax.length - 1], z));
+    let ti = 0; while (ti < T_ax.length - 2 && tc >= T_ax[ti + 1]) ti++;
+    let zi = 0; while (zi < Z_ax.length - 2 && zc >= Z_ax[zi + 1]) zi++;
+    const tr = (tc - T_ax[ti]) / (T_ax[ti + 1] - T_ax[ti]);
+    const zr = (zc - Z_ax[zi]) / (Z_ax[zi + 1] - Z_ax[zi]);
+    return table[ti][zi] * (1 - tr) * (1 - zr) +
+           table[ti + 1][zi] * tr * (1 - zr) +
+           table[ti][zi + 1] * (1 - tr) * zr +
+           table[ti + 1][zi + 1] * tr * zr;
+}
+
+// ======================================================================
+// 2. FRENCH AIRPORTS DATABASE (45 TRAINING AIRPORTS - UPDATED AIP DATA)
+// ======================================================================
+const FR_AIRPORTS = {
+    LFLN: { name: 'Saint-Yan',           elev: 797,  rwy: 326, tora: 2031, toda: 2031, asda: 2031, lda: 2031 },
+    LFLO: { name: 'Roanne',              elev: 1160, rwy: 194, tora: 1460, toda: 1520, asda: 1460, lda: 1460 },
+    LFMK: { name: 'Carcassonne Salvaza', elev: 434,  rwy: 94,  tora: 2031, toda: 2151, asda: 2031, lda: 1933 },
+    LFLC: { name: 'Clermont-Ferrand',    elev: 1092, rwy: 81,  tora: 3015, toda: 3015, asda: 3015, lda: 3015 },
+    LFHY: { name: 'Moulins',             elev: 915,  rwy: 77,  tora: 1300, toda: 1300, asda: 1300, lda: 1300 },
+    LFLV: { name: 'Vichy',               elev: 817,  rwy: 7,   tora: 2200, toda: 2200, asda: 2200, lda: 2200 },
+    LFLY: { name: 'Lyon-Bron',           elev: 659,  rwy: 342, tora: 1820, toda: 1820, asda: 1820, lda: 1820 },
+    LFLL: { name: 'Lyon Saint-Exupery',  elev: 821,  rwy: 355, tora: 4000, toda: 4000, asda: 4000, lda: 4000 },
+    LFSD: { name: 'Dijon',               elev: 726,  rwy: 355, tora: 2400, toda: 2400, asda: 2400, lda: 2400 },
+    LFGJ: { name: 'Dole-Jura',           elev: 645,  rwy: 52,  tora: 2230, toda: 2230, asda: 2230, lda: 2230 },
+    LFLS: { name: 'Grenoble',            elev: 1302, rwy: 89,  tora: 3050, toda: 3050, asda: 3050, lda: 3050 },
+    LFLB: { name: 'Chambery',            elev: 779,  rwy: 357, tora: 2020, toda: 2020, asda: 2020, lda: 2020 },
+    LFLP: { name: 'Annecy',              elev: 1521, rwy: 39,  tora: 1630, toda: 1630, asda: 1630, lda: 1630 },
+    LFLU: { name: 'Valence',             elev: 525,  rwy: 6,   tora: 2100, toda: 2100, asda: 2100, lda: 2100 },
+    LFMH: { name: 'Saint-Etienne',       elev: 1325, rwy: 174, tora: 2300, toda: 2300, asda: 2300, lda: 2300 },
+    LFLM: { name: 'Macon',               elev: 728,  rwy: 174, tora: 1220, toda: 1220, asda: 1220, lda: 1220 },
+    LFLW: { name: 'Aurillac',            elev: 2096, rwy: 331, tora: 1700, toda: 1700, asda: 1700, lda: 1700 },
+    LFLX: { name: 'Chateauroux',         elev: 529,  rwy: 33,  tora: 3500, toda: 3500, asda: 3500, lda: 3500 },
+    LFLD: { name: 'Bourges',             elev: 529,  rwy: 58,  tora: 1550, toda: 1550, asda: 1550, lda: 1550 },
+    LFBO: { name: 'Toulouse-Blagnac',    elev: 499,  rwy: 323, tora: 3500, toda: 3500, asda: 3500, lda: 3500 },
+    LFBF: { name: 'Toulouse-Francazal',  elev: 535,  rwy: 294, tora: 1800, toda: 1800, asda: 1800, lda: 1800 },
+    LFBR: { name: 'Muret-Lherm',         elev: 622,  rwy: 301, tora: 1100, toda: 1100, asda: 1100, lda: 1100 },
+    LFBA: { name: 'Agen',                elev: 204,  rwy: 287, tora: 2165, toda: 2165, asda: 2165, lda: 2165 },
+    LFBP: { name: 'Pau',                 elev: 616,  rwy: 309, tora: 2500, toda: 2500, asda: 2500, lda: 2500 },
+    LFBT: { name: 'Tarbes-Lourdes',      elev: 1260, rwy: 19,  tora: 3000, toda: 3000, asda: 3000, lda: 3000 },
+    LFCK: { name: 'Castres',             elev: 787,  rwy: 320, tora: 1825, toda: 1825, asda: 1825, lda: 1825 },
+    LFMU: { name: 'Beziers',             elev: 56,   rwy: 86,  tora: 2000, toda: 2000, asda: 2000, lda: 2000 },
+    LFSL: { name: 'Brive',               elev: 1017, rwy: 109, tora: 2100, toda: 2100, asda: 2100, lda: 2100 },
+    LFCR: { name: 'Rodez',               elev: 1909, rwy: 312, tora: 2070, toda: 2070, asda: 2070, lda: 2070 },
+    LFMT: { name: 'Montpellier',         elev: 17,   rwy: 304, tora: 2600, toda: 2600, asda: 2600, lda: 2600 },
+    LFMP: { name: 'Perpignan',           elev: 144,  rwy: 326, tora: 2500, toda: 2500, asda: 2500, lda: 2500 },
+    LFTW: { name: 'Nimes-Garons',        elev: 309,  rwy: 177, tora: 2440, toda: 2440, asda: 2440, lda: 2440 },
+    LFML: { name: 'Marseille',           elev: 74,   rwy: 314, tora: 3500, toda: 3500, asda: 3500, lda: 3500 },
+    LFMV: { name: 'Avignon',             elev: 125,  rwy: 168, tora: 1880, toda: 1880, asda: 1880, lda: 1880 },
+    LFBL: { name: 'Limoges',             elev: 1300, rwy: 210, tora: 2440, toda: 2440, asda: 2440, lda: 2440 },
+    LFBI: { name: 'Poitiers',            elev: 423,  rwy: 209, tora: 2350, toda: 2350, asda: 2350, lda: 2350 },
+    LFBD: { name: 'Bordeaux-Merignac',   elev: 166,  rwy: 225, tora: 3100, toda: 3100, asda: 3100, lda: 3100 },
+    LFBE: { name: 'Bergerac',            elev: 171,  rwy: 274, tora: 2205, toda: 2205, asda: 2205, lda: 2205 },
+    LFBZ: { name: 'Biarritz',            elev: 245,  rwy: 88,  tora: 2250, toda: 2250, asda: 2250, lda: 2250 },
+    LFBH: { name: 'La Rochelle',         elev: 74,   rwy: 273, tora: 2255, toda: 2255, asda: 2255, lda: 2255 },
+    LFRS: { name: 'Nantes',              elev: 90,   rwy: 209, tora: 2900, toda: 2900, asda: 2900, lda: 2900 },
+    LFRN: { name: 'Rennes',              elev: 124,  rwy: 281, tora: 2100, toda: 2100, asda: 2100, lda: 2100 },
+    LFOT: { name: 'Tours',               elev: 357,  rwy: 201, tora: 2404, toda: 2404, asda: 2404, lda: 2404 },
+    LFQG: { name: 'Nevers',              elev: 602,  rwy: 117, tora: 1630, toda: 1630, asda: 1630, lda: 1630 },
+    LFQB: { name: 'Troyes',              elev: 394,  rwy: 172, tora: 1650, toda: 1650, asda: 1650, lda: 1650 }
+};
+
+function normalizeIcao(raw) {
+    const s = (raw || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+    if (s.length === 2) return 'LF' + s;
+    return s;
+}
+
+function toShortIcao(code) {
+    const c = (code || '').trim().toUpperCase();
+    return (c.length === 4 && c.startsWith('LF')) ? c.slice(2) : c;
+}
+
+window.cleanIcaoInput = function(el) {
+    let v = (el.value || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (v.length === 4 && v.startsWith('LF')) v = v.slice(2);
+    el.value = v;
+};
+
+(function initAirportsDatalist() {
+    const dl = document.getElementById('frAirportsList');
+    if (!dl) return;
+    dl.innerHTML = Object.entries(FR_AIRPORTS).map(([code, ad]) => {
+        const shortCode = toShortIcao(code);
+        return `<option value="${shortCode}">${code} - ${ad.name} (${ad.elev} ft · RWY ${ad.rwy.toString().padStart(3, '0')}°)</option>`;
+    }).join('');
+})();
+
+// ======================================================================
+// 3. CHECKWX API KEY SETTINGS
+// ======================================================================
+function updateApiKeyBadge() {
+    try {
+        const k = localStorage.getItem('enac_checkwx_key') || '';
+        const inp = document.getElementById('checkwx-key-input');
+        const st = document.getElementById('api-key-status');
+        if (inp) inp.value = k;
+        if (st) st.innerText = k ? 'CheckWX Active' : 'Public Fallback';
+    } catch (_) {}
+}
+updateApiKeyBadge();
+
+window.toggleApiSettings = function() {
+    const p = document.getElementById('api-settings-panel');
+    if (p) p.style.display = p.style.display === 'block' ? 'none' : 'block';
+};
+window.saveCheckWxKey = function() {
+    const val = (document.getElementById('checkwx-key-input').value || '').trim();
+    try {
+        if (val) localStorage.setItem('enac_checkwx_key', val);
+        else localStorage.removeItem('enac_checkwx_key');
+    } catch (_) {}
+    updateApiKeyBadge();
+    const p = document.getElementById('api-settings-panel');
+    if (p) p.style.display = 'none';
+};
+window.clearCheckWxKey = function() {
+    try { localStorage.removeItem('enac_checkwx_key'); } catch (_) {}
+    updateApiKeyBadge();
+};
+
+// ======================================================================
+// 4. WX STATE, TAF TIME CONTROLS & COMBINED METAR+TAF ENGINE
+// ======================================================================
+const wxState = {
+    tb10: { mode: 'METAR', dayOffset: 0, lastMetar: '', lastTaf: '' },
+    tb20: { mode: 'METAR', dayOffset: 0, lastMetar: '', lastTaf: '' },
+    tb20txi: { mode: 'METAR', dayOffset: 0, lastMetar: '', lastTaf: '' }
+};
+const limWxState = {
+    tb20: { dayOffset: 0, lastMetar: '', lastTaf: '' },
+    tb20txi: { dayOffset: 0, lastMetar: '', lastTaf: '' }
+};
+
+function getTafTargetDate(ac) {
+    const now = new Date();
+    const el = document.getElementById(`${ac}-taf-time`);
+    const tStr = (el && el.value) ? el.value : '12:00';
+    const [hh, mm] = tStr.split(':').map(n => parseInt(n, 10) || 0);
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + wxState[ac].dayOffset, hh, mm, 0));
+}
+
+function getLimTafTargetDate(sec) {
+    const now = new Date();
+    const el = document.getElementById(`lim-${sec}-taf-time`);
+    const tStr = (el && el.value) ? el.value : '12:00';
+    const [hh, mm] = tStr.split(':').map(n => parseInt(n, 10) || 0);
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + limWxState[sec].dayOffset, hh, mm, 0));
+}
+
+window.updateTafTargetDisplay = function(ac) {
+    const d = getTafTargetDate(ac);
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    const badge = document.getElementById(`${ac}-taf-zulu`);
+    if (badge) badge.innerText = `${dd}${hh}${mm}Z`;
+    if (wxState[ac].mode === 'TAF' && wxState[ac].lastTaf) applyCombinedPerfWx(ac);
+};
+
+window.setTafDay = function(ac, offset) {
+    wxState[ac].dayOffset = offset;
+    const d0 = document.getElementById(`${ac}-taf-d0`);
+    const d1 = document.getElementById(`${ac}-taf-d1`);
+    if (d0) d0.classList.toggle('active', offset === 0);
+    if (d1) d1.classList.toggle('active', offset === 1);
+    updateTafTargetDisplay(ac);
+};
+
+window.setTafOffset = function(ac, hrs, btnEl) {
+    const now = new Date();
+    const t = new Date(now.getTime() + hrs * 3600000);
+    const dayDiff = Math.floor((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86400000);
+    const inp = document.getElementById(`${ac}-taf-time`);
+    if (inp) inp.value = `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
+    if (btnEl && btnEl.parentElement) {
+        btnEl.parentElement.querySelectorAll('.taf-pill').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+    }
+    setTafDay(ac, dayDiff > 0 ? 1 : 0);
+};
+
+window.setWxMode = function(ac, mode) {
+    wxState[ac].mode = mode;
+    const isTaf = mode === 'TAF';
+    document.getElementById(`${ac}-wx-metar`).classList.toggle('active', !isTaf);
+    document.getElementById(`${ac}-wx-taf`).classList.toggle('active', isTaf);
+    document.getElementById(`${ac}-taf-box`).style.display = isTaf ? 'block' : 'none';
+    document.getElementById(`${ac}-fetch-btn`).innerText = isTaf ? 'Fetch TAF' : 'Fetch METAR';
+    document.getElementById(`${ac}-metar-paste`).placeholder = isTaf ? 'Paste TAF (Offline Fallback)...' : 'Paste METAR (Offline Fallback)...';
+    document.getElementById(`${ac}-parse-btn`).innerText = isTaf ? 'Parse TAF' : 'Parse';
+    if (!isTaf) document.getElementById(`${ac}-taf-decoded`).style.display = 'none';
+    if (wxState[ac].lastMetar || wxState[ac].lastTaf) applyCombinedPerfWx(ac);
+};
+
+window.updateLimTafDisplay = function(sec) {
+    const d = getLimTafTargetDate(sec);
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    const badge = document.getElementById(`lim-${sec}-taf-zulu`);
+    if (badge) badge.innerText = `${dd}${hh}${mm}Z`;
+    if (limWxState[sec].lastTaf) applyCombinedLimWx(sec);
+};
+
+window.setLimTafDay = function(sec, offset) {
+    limWxState[sec].dayOffset = offset;
+    const d0 = document.getElementById(`lim-${sec}-taf-d0`);
+    const d1 = document.getElementById(`lim-${sec}-taf-d1`);
+    if (d0) d0.classList.toggle('active', offset === 0);
+    if (d1) d1.classList.toggle('active', offset === 1);
+    updateLimTafDisplay(sec);
+};
+
+function showMetarBanner(ac, html, isErr = false) {
+    const b = document.getElementById(`${ac}-metar-banner`);
+    if (!b) return;
+    b.className = isErr ? 'metar-banner err' : 'metar-banner';
+    b.innerHTML = html;
+    b.style.display = 'block';
+}
+
+function showLimStatus(sec, html, isErr = false) {
+    const el = document.getElementById(`lim-status-${sec}`);
+    if (!el) return;
+    el.className = isErr ? 'lim-wx-status err' : 'lim-wx-status';
+    el.innerHTML = html;
+    el.style.display = 'block';
+}
+
+window.loadAirportData = function(ac, forcedIcao = null) {
+    const el = document.getElementById(`${ac}-icao`);
+    const code = normalizeIcao(forcedIcao || (el ? (el.value || el.placeholder) : ''));
+    const ad = FR_AIRPORTS[code];
+    if (!ad) {
+        if (!forcedIcao) showMetarBanner(ac, `⚠️ Airport "${code}" not in offline FR DB. Enter Elev/RWY manually.`, true);
+        return false;
+    }
+    if (el) el.value = toShortIcao(code);
+    document.getElementById(`${ac}-elev`).value = ad.elev;
+
+    if (ac === 'tb10' || ac === 'tb20' || ac === 'tb20txi') {
+        const rwyNum = Math.round(ad.rwy / 10) || 36;
+        document.getElementById(`${ac}-rwyBase`).value = rwyNum.toString().padStart(2, '0');
+        if (ac === 'tb20' || ac === 'tb20txi') {
+            document.getElementById(`${ac}-lim-icao`).value = toShortIcao(code);
+            document.getElementById(`${ac}-lim-lda`).value = ad.lda;
+            document.getElementById(`${ac}-lim-elev`).value = ad.elev;
+        }
+    }
+    if (!forcedIcao) showMetarBanner(ac, `✅ Loaded ${code} (${ad.name}): Elev ${ad.elev} ft · RWY ${ad.rwy.toString().padStart(3, '0')}° · TORA ${ad.tora} / LDA ${ad.lda} m`);
+    return true;
+};
+
+window.loadLimAirport = function(sec, silent = false) {
+    const idMap = { tb20: 'tb20-lim-icao', tb20txi: 'tb20txi-lim-icao' };
+    const el = document.getElementById(idMap[sec]);
+    const code = normalizeIcao(el ? (el.value || el.placeholder) : '');
+    const ad = FR_AIRPORTS[code];
+    if (!ad) {
+        if (!silent) showLimStatus(sec, `⚠️ Airport "${code}" not in offline FR DB.`, true);
+        return false;
+    }
+    if (sec === 'tb20' || sec === 'tb20txi') {
+        document.getElementById(`${sec}-lim-lda`).value = ad.lda;
+        document.getElementById(`${sec}-lim-elev`).value = ad.elev;
+    }
+    showLimStatus(sec, `✅ ${code} (${ad.name}): Elev ${ad.elev} ft · RWY ${ad.rwy.toString().padStart(3, '0')}° · LDA ${ad.lda} m`);
+    return true;
+};
+
+function parseMetarString(raw) {
+    const txt = (raw || '').trim().toUpperCase();
+    const res = { icao: null, windDir: null, windSpd: null, windGust: null, oat: null, qnh: null, isWet: false };
+    const icaoM = txt.match(/\b(LF[A-Z]{2}|[A-Z]{4})\b/);
+    if (icaoM && !['METAR', 'SPECI', 'AUTO', 'COR'].includes(icaoM[1])) res.icao = icaoM[1];
+    const windM = txt.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+    if (windM) {
+        res.windDir = windM[1] === 'VRB' ? 0 : parseInt(windM[1], 10);
+        res.windSpd = parseInt(windM[2], 10);
+        res.windGust = windM[3] ? parseInt(windM[3], 10) : res.windSpd;
+    }
+    const tempM = txt.match(/\b(M?\d{2})\/(M?\d{2}|\/\/)\b/);
+    if (tempM) res.oat = tempM[1].startsWith('M') ? -parseInt(tempM[1].slice(1), 10) : parseInt(tempM[1], 10);
+    const qnhM = txt.match(/\bQ(\d{4})\b/);
+    if (qnhM) res.qnh = parseInt(qnhM[1], 10);
+    else {
+        const altM = txt.match(/\bA(\d{4})\b/);
+        if (altM) res.qnh = Math.round((parseInt(altM[1], 10) / 100) * 33.8639);
+    }
+    if (/\b[-+]?(SH|TS|FZ)?(RA|DZ|SN|GR|GS)\b/.test(txt)) res.isWet = true;
+    return res;
+}
+
+// Professional Pilot EASA/ICAO TAF Decoder
+function resolveTafUtcDate(day, hour, min, refDate) {
+    const y = refDate.getUTCFullYear(), m = refDate.getUTCMonth();
+    const cands = [
+        new Date(Date.UTC(y, m - 1, day, hour, min, 0)),
+        new Date(Date.UTC(y, m,     day, hour, min, 0)),
+        new Date(Date.UTC(y, m + 1, day, hour, min, 0))
+    ];
+    let best = cands[1], minDiff = Math.abs(cands[1] - refDate);
+    cands.forEach(c => { const d = Math.abs(c - refDate); if (d < minDiff) { minDiff = d; best = c; } });
+    return best;
+}
+
+function parseWxSegment(seg) {
+    const w = seg.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+    const wind = w ? {
+        dir: w[1] === 'VRB' ? 0 : parseInt(w[1], 10),
+        spd: parseInt(w[2], 10),
+        gust: w[3] ? parseInt(w[3], 10) : parseInt(w[2], 10)
+    } : null;
+    const isWet = /\b[-+]?(SH|TS|FZ)?(RA|DZ|SN|GR|GS)\b/.test(seg);
+    const isClearWx = /\b(NSW|CAVOK)\b/.test(seg);
+    return { wind, isWet, isClearWx };
+}
+
+function decodeTafForTime(rawTaf, targetDate) {
+    const txt = (rawTaf || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const icaoM = txt.match(/\b(LF[A-Z]{2}|[A-Z]{4})\b/);
+    const icao = (icaoM && !['TAF', 'AMD', 'COR'].includes(icaoM[1])) ? icaoM[1] : null;
+    const now = new Date();
+
+    // Extract TX / TN temperature extremes if present
+    const txM = txt.match(/\bTX(M?\d{2})\/(\d{2})(\d{2})Z\b/);
+    const tnM = txt.match(/\bTN(M?\d{2})\/(\d{2})(\d{2})Z\b/);
+    let estOat = null;
+    if (txM && tnM) {
+        const tx = txM[1].startsWith('M') ? -parseInt(txM[1].slice(1), 10) : parseInt(txM[1], 10);
+        const tn = tnM[1].startsWith('M') ? -parseInt(tnM[1].slice(1), 10) : parseInt(tnM[1], 10);
+        const h = targetDate.getUTCHours() + targetDate.getUTCMinutes() / 60;
+        const phase = Math.cos(((h - 14) / 24) * 2 * Math.PI);
+        estOat = Math.round(((tx + tn) / 2) + ((tx - tn) / 2) * phase);
+    }
+
+    // Split into base + change groups (FM, BECMG, TEMPO, PROB30/40)
+    const tokenRe = /\b(FM\d{6}|BECMG\s+\d{4}\/\d{4}|(?:PROB[34]0\s+)?TEMPO\s+\d{4}\/\d{4}|PROB[34]0\s+\d{4}\/\d{4})\b/g;
+    const matches = [...txt.matchAll(tokenRe)];
+    const baseStr = matches.length ? txt.slice(0, matches[0].index) : txt;
+    const baseWx = parseWxSegment(baseStr);
+
+    let effWind = baseWx.wind ? { dir: baseWx.wind.dir, spd: baseWx.wind.spd, peak: baseWx.wind.gust } : { dir: 0, spd: 0, peak: 0 };
+    let effWet = baseWx.isWet;
+    const activeGroups = ['BASE'];
+
+    for (let i = 0; i < matches.length; i++) {
+        const header = matches[i][0];
+        const segStart = matches[i].index;
+        const segEnd = i + 1 < matches.length ? matches[i + 1].index : txt.length;
+        const segText = txt.slice(segStart, segEnd);
+        const segWx = parseWxSegment(segText);
+
+        if (header.startsWith('FM')) {
+            const fm = header.match(/FM(\d{2})(\d{2})(\d{2})/);
+            const fmDate = resolveTafUtcDate(parseInt(fm[1], 10), parseInt(fm[2], 10), parseInt(fm[3], 10), now);
+            if (targetDate >= fmDate) {
+                if (segWx.wind) effWind = { dir: segWx.wind.dir, spd: segWx.wind.spd, peak: segWx.wind.gust };
+                effWet = segWx.isWet;
+                activeGroups.length = 0;
+                activeGroups.push(header);
+            }
+        } else {
+            const per = header.match(/(\d{2})(\d{2})\/(\d{2})(\d{2})/);
+            if (!per) continue;
+            const tFrom = resolveTafUtcDate(parseInt(per[1], 10), parseInt(per[2], 10), 0, now);
+            const tTo = resolveTafUtcDate(parseInt(per[3], 10), parseInt(per[4], 10), 0, now);
+
+            if (header.startsWith('BECMG')) {
+                // Conservative pilot rule: deteriorating applies from start, improving only after end
+                if (targetDate >= tTo) {
+                    if (segWx.wind) effWind = { dir: segWx.wind.dir, spd: segWx.wind.spd, peak: segWx.wind.gust };
+                    if (segWx.isWet) effWet = true;
+                    else if (segWx.isClearWx) effWet = false;
+                    activeGroups.push(header);
+                } else if (targetDate >= tFrom) {
+                    if (segWx.wind && segWx.wind.gust > effWind.peak) {
+                        effWind = { dir: segWx.wind.dir, spd: Math.max(effWind.spd, segWx.wind.spd), peak: segWx.wind.gust };
+                    }
+                    if (segWx.isWet) effWet = true;
+                    activeGroups.push(`${header} (Trans)`);
+                }
+            } else {
+                // TEMPO / PROB30 / PROB40: overlay conservative worst wind/gust & wet
+                if (targetDate >= tFrom && targetDate <= tTo) {
+                    if (segWx.wind && segWx.wind.gust >= effWind.peak) {
+                        effWind = { dir: segWx.wind.dir, spd: Math.max(effWind.spd, segWx.wind.spd), peak: segWx.wind.gust };
+                    }
+                    if (segWx.isWet) effWet = true;
+                    activeGroups.push(header);
+                }
+            }
+        }
+    }
+    return { icao, effWind, effWet, estOat, activeGroups };
+}
+
+// ======================================================================
+// FAST PARALLEL-RACE WX ENGINE (CACHE + MULTI-SOURCE + ABORT TIMEOUT)
+// ======================================================================
+const wxCache = {};
+const WX_CACHE_TTL_MS = 180000; // 3 minutes cache
+
+function extractValidWx(text, icao, type) {
+    if (!text || typeof text !== 'string') return '';
+    if (/<html|<!doctype|<head|<body/i.test(text)) return '';
+    // Strip NOAA TGFTP timestamp header line (e.g. "2026/12/04 22:30") and normalize whitespace
+    const cleaned = text
+        .replace(/\r/g, '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l && !/^\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}/.test(l))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!cleaned || !cleaned.toUpperCase().includes(icao)) return '';
+    if (type === 'TAF' && !/\b(TAF|\d{4}\/\d{4})\b/i.test(cleaned)) return '';
+    return cleaned;
+}
+
+function raceFirstValid(tasks) {
+    return new Promise(resolve => {
+        if (!tasks.length) { resolve(''); return; }
+        let settled = false;
+        let remaining = tasks.length;
+        tasks.forEach(p => {
+            Promise.resolve(p).then(val => {
+                if (!settled && val) {
+                    settled = true;
+                    resolve(val);
+                } else if (--remaining === 0 && !settled) {
+                    resolve('');
+                }
+            }).catch(() => {
+                if (--remaining === 0 && !settled) resolve('');
+            });
+        });
+    });
+}
+
+async function fetchRawWxByIcao(icao, type = 'METAR') {
+    const cacheKey = `${type}_${icao}`;
+    const cached = wxCache[cacheKey];
+    if (cached && (Date.now() - cached.ts) < WX_CACHE_TTL_MS) {
+        return cached.raw;
+    }
+
+    let apiKey = '';
+    try { apiKey = (localStorage.getItem('enac_checkwx_key') || '').trim(); } catch (_) {}
+    const ep = type === 'TAF' ? 'taf' : 'metar';
+    const awcUrl = `https://aviationweather.gov/api/data/${ep}?ids=${icao}&format=raw`;
+    const tgftpUrl = type === 'TAF'
+        ? `https://tgftp.nws.noaa.gov/data/forecasts/taf/stations/${icao}.TXT`
+        : `https://tgftp.nws.noaa.gov/data/observations/metar/stations/${icao}.TXT`;
+
+    const masterCtrl = new AbortController();
+    const timeoutId = setTimeout(() => masterCtrl.abort(), 6000);
+
+    const tryText = async (url, headers = undefined) => {
+        const r = await fetch(url, { signal: masterCtrl.signal, headers, cache: 'no-store' });
+        if (!r.ok) return '';
+        return extractValidWx(await r.text(), icao, type);
+    };
+
+    const tryAllOriginsJson = async (targetUrl) => {
+        const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, {
+            signal: masterCtrl.signal,
+            cache: 'no-store'
+        });
+        if (!r.ok) return '';
+        const j = await r.json();
+        return extractValidWx(j && j.contents ? j.contents : '', icao, type);
+    };
+
+    const candidates = [];
+
+    // 1. Optional CheckWX API (Fastest if user configured a key)
+    if (apiKey) {
+        candidates.push((async () => {
+            const r = await fetch(`https://api.checkwx.com/${ep}/${icao}`, {
+                headers: { 'X-API-Key': apiKey },
+                signal: masterCtrl.signal
+            });
+            if (!r.ok) return '';
+            const j = await r.json();
+            return (j && j.data && j.data.length) ? extractValidWx(j.data[0], icao, type) : '';
+        })());
+    }
+
+    // 2. Native CORS-enabled VATSIM METAR feed (Usually <300ms, no proxy needed)
+    if (type === 'METAR') {
+        candidates.push(tryText(`https://metar.vatsim.net/metar.php?id=${icao}`));
+    }
+
+    // 3. Direct AviationWeather.gov (Fast if CORS allowed, fails fast otherwise)
+    candidates.push(tryText(awcUrl));
+
+    // 4. Parallel multi-proxy race (AWC + NOAA TGFTP backup)
+    candidates.push(tryText(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(awcUrl)}`));
+    candidates.push(tryText(`https://corsproxy.io/?url=${encodeURIComponent(awcUrl)}`));
+    candidates.push(tryAllOriginsJson(awcUrl));
+    candidates.push(tryText(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(tgftpUrl)}`));
+    candidates.push(tryAllOriginsJson(tgftpUrl));
+
+    const winner = await raceFirstValid(candidates);
+    clearTimeout(timeoutId);
+    masterCtrl.abort(); // Cancel slower in-flight requests immediately
+
+    if (winner) {
+        wxCache[cacheKey] = { raw: winner, ts: Date.now() };
+    }
+    return winner;
+}
+
+function applyCombinedPerfWx(ac) {
+    const mRaw = wxState[ac].lastMetar;
+    const tRaw = wxState[ac].lastTaf;
+    const m = mRaw ? parseMetarString(mRaw) : null;
+    const t = (wxState[ac].mode === 'TAF' && tRaw) ? decodeTafForTime(tRaw, getTafTargetDate(ac)) : null;
+
+    const icao = (t && t.icao) || (m && m.icao);
+    if (icao && FR_AIRPORTS[icao]) loadAirportData(ac, icao);
+
+    const qnh = (m && m.qnh !== null) ? m.qnh : null;
+    const oat = (t && t.estOat !== null) ? t.estOat : ((m && m.oat !== null) ? m.oat : null);
+    const wDir = t ? t.effWind.dir : ((m && m.windDir !== null) ? m.windDir : null);
+    const wSpd = t ? t.effWind.peak : ((m && m.windGust !== null) ? m.windGust : (m && m.windSpd !== null ? m.windSpd : null));
+    const isWet = t ? t.effWet : (m ? m.isWet : false);
+
+    if (wDir !== null) document.getElementById(`${ac}-windDir`).value = wDir;
+    if (wSpd !== null) document.getElementById(`${ac}-windSpeed`).value = wSpd;
+    if (oat !== null) {
+        document.getElementById(`${ac}-temp`).value = oat;
+    }
+    if (qnh !== null) {
+        document.getElementById(`${ac}-qnh`).value = qnh;
+    }
+
+    if (ac === 'tb10') tb10SetCond('wet', isWet);
+    else if (ac === 'tb20') tb20SetCond('wet', isWet);
+    else if (ac === 'tb20txi') tb20txiSetCond('cond', isWet ? 'WET' : 'DRY');
+
+    const wetBadge = isWet ? `<span class="wet-tag">WET AUTO-SET</span>` : '';
+    if (mRaw) showMetarBanner(ac, `METAR: ${mRaw}${!t ? wetBadge : ''}`);
+    else document.getElementById(`${ac}-metar-banner`).style.display = 'none';
+
+    const card = document.getElementById(`${ac}-taf-decoded`);
+    if (t && tRaw) {
+        const zulu = document.getElementById(`${ac}-taf-zulu`).innerText;
+        const note = (m && m.qnh !== null)
+            ? `Combined with METAR QNH (${m.qnh} hPa)${t.estOat !== null ? ` & TAF TX/TN OAT (${t.estOat}°C)` : (m.oat !== null ? ` & METAR OAT (${m.oat}°C)` : '')}.`
+            : `TAF applied for Wind & Wet; enter QNH/OAT manually or fetch METAR.`;
+        card.innerHTML = `
+            <div class="taf-raw">TAF: ${tRaw}</div>
+            <div class="taf-grid">
+                <div class="taf-kv"><span>Target UTC</span><b>${zulu}</b></div>
+                <div class="taf-kv"><span>Conservative Wind / Rwy</span><b>${String(t.effWind.dir).padStart(3, '0')}° / ${t.effWind.peak}kt · ${t.effWet ? 'WET' : 'DRY'}</b></div>
+            </div>
+            <div style="font-size:11px;"><b>Active Groups:</b> ${t.activeGroups.join(' + ')}</div>
+            <div class="taf-note">ℹ️ ${note}</div>
+        `;
+        card.style.display = 'block';
+    } else if (card) {
+        card.style.display = 'none';
+    }
+}
+
+window.fetchWx = function(ac) {
+    if (wxState[ac].mode === 'TAF') fetchTaf(ac);
+    else fetchMetar(ac);
+};
+
+window.parsePastedWx = function(ac) {
+    const raw = (document.getElementById(`${ac}-metar-paste`).value || '').trim();
+    if (!raw) { showMetarBanner(ac, `⚠️ Paste a raw ${wxState[ac].mode} line first.`, true); return; }
+    if (wxState[ac].mode === 'TAF') {
+        wxState[ac].lastTaf = raw;
+        applyCombinedPerfWx(ac);
+    } else {
+        wxState[ac].lastMetar = raw;
+        applyCombinedPerfWx(ac);
+    }
+};
+
+window.fetchMetar = async function(ac) {
+    const el = document.getElementById(`${ac}-icao`);
+    const icao = normalizeIcao(el ? (el.value || el.placeholder) : '');
+    if (icao.length !== 4) { showMetarBanner(ac, '⚠️ Enter 2-letter FR code (e.g. LN) or 4-letter ICAO.', true); return; }
+    loadAirportData(ac, icao);
+    showMetarBanner(ac, `⏳ Fetching real-time METAR for ${icao}...`);
+    try {
+        const raw = await fetchRawWxByIcao(icao, 'METAR');
+        if (raw) {
+            wxState[ac].lastMetar = raw;
+            applyCombinedPerfWx(ac);
+        } else {
+            showMetarBanner(ac, `⚠️ Could not fetch METAR for ${icao}. Use Paste METAR below.`, true);
+        }
+    } catch (_) {
+        showMetarBanner(ac, `⚠️ Network error fetching ${icao}. Use Paste METAR below.`, true);
+    }
+};
+
+window.fetchTaf = async function(ac) {
+    const el = document.getElementById(`${ac}-icao`);
+    const icao = normalizeIcao(el ? (el.value || el.placeholder) : '');
+    if (icao.length !== 4) { showMetarBanner(ac, '⚠️ Enter 2-letter FR code (e.g. LN) or 4-letter ICAO.', true); return; }
+    loadAirportData(ac, icao);
+    showMetarBanner(ac, `⏳ Fetching combined METAR + TAF for ${icao}...`);
+    try {
+        const [mRaw, tRaw] = await Promise.all([
+            fetchRawWxByIcao(icao, 'METAR'),
+            fetchRawWxByIcao(icao, 'TAF')
+        ]);
+        if (mRaw) wxState[ac].lastMetar = mRaw;
+        if (tRaw) {
+            wxState[ac].lastTaf = tRaw;
+            applyCombinedPerfWx(ac);
+        } else if (mRaw) {
+            wxState[ac].lastTaf = '';
+            applyCombinedPerfWx(ac);
+            showMetarBanner(ac, `METAR: ${mRaw}<br><span style="color:#FF9500;">⚠️ No TAF published/available for ${icao} (METAR applied).</span>`);
+        } else {
+            showMetarBanner(ac, `⚠️ Could not fetch TAF/METAR for ${icao}. Use Paste TAF below.`, true);
+        }
+    } catch (_) {
+        showMetarBanner(ac, `⚠️ Network error fetching TAF for ${icao}. Use Paste TAF below.`, true);
+    }
+};
+
+function computeBestHwForAd(icao, wDir, wSpd) {
+    const ad = FR_AIRPORTS[icao];
+    if (!ad || wDir === null || wSpd === null) return 0;
+    const r1 = ad.rwy % 360, r2 = (r1 + 180) % 360;
+    const hw1 = wSpd * Math.cos((wDir - r1) * Math.PI / 180);
+    const hw2 = wSpd * Math.cos((wDir - r2) * Math.PI / 180);
+    return Math.round(Math.max(hw1, hw2));
+}
+
+function applyCombinedLimWx(sec) {
+    const idMap = { tb20: 'tb20-lim-icao', tb20txi: 'tb20txi-lim-icao' };
+    const el = document.getElementById(idMap[sec]);
+    const icao = normalizeIcao(el ? (el.value || el.placeholder) : '');
+    const mRaw = limWxState[sec].lastMetar;
+    const tRaw = limWxState[sec].lastTaf;
+    const m = mRaw ? parseMetarString(mRaw) : null;
+    const t = tRaw ? decodeTafForTime(tRaw, getLimTafTargetDate(sec)) : null;
+
+    const qnh = (m && m.qnh !== null) ? m.qnh : null;
+    const oat = (t && t.estOat !== null) ? t.estOat : ((m && m.oat !== null) ? m.oat : null);
+    const wDir = t ? t.effWind.dir : ((m && m.windDir !== null) ? m.windDir : null);
+    const wSpd = t ? t.effWind.peak : ((m && m.windGust !== null) ? m.windGust : (m && m.windSpd !== null ? m.windSpd : null));
+    const isWet = t ? t.effWet : (m ? m.isWet : false);
+    const hw = computeBestHwForAd(icao, wDir, wSpd);
+
+    if (sec === 'tb20') {
+        if (qnh !== null) document.getElementById('tb20-lim-qnh').value = qnh;
+        if (oat !== null) document.getElementById('tb20-lim-oat').value = oat;
+        if (wSpd !== null) document.getElementById('tb20-lim-hw').value = hw;
+        tb20SetLimCond('wet', isWet);
+    } else if (sec === 'tb20txi') {
+        if (qnh !== null) document.getElementById('tb20txi-lim-qnh').value = qnh;
+        if (oat !== null) document.getElementById('tb20txi-lim-oat').value = oat;
+        if (wSpd !== null) document.getElementById('tb20txi-lim-hw').value = hw;
+        tb20txiSetLimCond('cond', isWet ? 'WET' : 'DRY');
+    }
+
+    const src = t ? `TAF@${document.getElementById(`lim-${sec}-taf-zulu`).innerText}${m ? '+METAR' : ''}` : 'METAR';
+    const wTxt = wSpd !== null ? `${String(wDir || 0).padStart(3, '0')}°/${wSpd}kt (HW ${hw}kt)` : 'Calm';
+    showLimStatus(sec, `✅ ${icao} [${src}]: ${wTxt} · ${oat !== null ? oat + '°C' : '-'} · Q${qnh || '-'}${isWet ? ' · WET' : ''}`);
+}
+
+window.fetchLimWx = async function(sec, mode = 'METAR') {
+    const idMap = { tb20: 'tb20-lim-icao', tb20txi: 'tb20txi-lim-icao' };
+    const el = document.getElementById(idMap[sec]);
+    const icao = normalizeIcao(el ? (el.value || el.placeholder) : '');
+    if (icao.length !== 4) { showLimStatus(sec, '⚠️ Enter 2-letter FR code (e.g. LN).', true); return; }
+    loadLimAirport(sec, true);
+    showLimStatus(sec, `⏳ Fetching ${mode === 'TAF' ? 'METAR + TAF' : 'METAR'} for ${icao}...`);
+
+    try {
+        if (mode === 'TAF') {
+            const [mRaw, tRaw] = await Promise.all([
+                fetchRawWxByIcao(icao, 'METAR'),
+                fetchRawWxByIcao(icao, 'TAF')
+            ]);
+            if (mRaw) limWxState[sec].lastMetar = mRaw;
+            if (tRaw) {
+                limWxState[sec].lastTaf = tRaw;
+                applyCombinedLimWx(sec);
+            } else if (mRaw) {
+                limWxState[sec].lastTaf = '';
+                applyCombinedLimWx(sec);
+                showLimStatus(sec, `⚠️ No TAF for ${icao}; applied METAR instead.`);
+            } else {
+                showLimStatus(sec, `⚠️ Could not fetch TAF/METAR for ${icao}.`, true);
+            }
+        } else {
+            const mRaw = await fetchRawWxByIcao(icao, 'METAR');
+            if (mRaw) {
+                limWxState[sec].lastMetar = mRaw;
+                limWxState[sec].lastTaf = '';
+                applyCombinedLimWx(sec);
+            } else {
+                showLimStatus(sec, `⚠️ Could not fetch METAR for ${icao}.`, true);
+            }
+        }
+    } catch (_) {
+        showLimStatus(sec, `⚠️ Network error fetching ${icao}.`, true);
+    }
+};
+
+// Initialize default +2h UTC target times for Perf & Limits TAF pickers
+(function initAllTafTimes() {
+    const now = new Date();
+    const t = new Date(now.getTime() + 2 * 3600000);
+    const dayDiff = Math.floor((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86400000);
+    const hh = String(t.getUTCHours()).padStart(2, '0');
+    const mm = String(t.getUTCMinutes()).padStart(2, '0');
+    ['tb10', 'tb20', 'tb20txi'].forEach(ac => {
+        const inp = document.getElementById(`${ac}-taf-time`);
+        if (inp) inp.value = `${hh}:${mm}`;
+        setTafDay(ac, dayDiff > 0 ? 1 : 0);
+    });
+    ['tb20', 'tb20txi'].forEach(sec => {
+        const inp = document.getElementById(`lim-${sec}-taf-time`);
+        if (inp) inp.value = `${hh}:${mm}`;
+        setLimTafDay(sec, dayDiff > 0 ? 1 : 0);
+    });
+})();
+
+// ======================================================================
+// 5. AIRCRAFT 1: TB10 LOGIC
+// ======================================================================
+const TB10_FLEET = {
+    "NM":{m:795.3,a:0.985},"XC":{m:764.3,a:0.987},"XD":{m:766.3,a:0.982},"XE":{m:775.3,a:0.979},
+    "XF":{m:769.3,a:0.973},"XG":{m:771.3,a:0.987},"XH":{m:774.3,a:0.995},"XI":{m:772.8,a:0.993},
+    "XJ":{m:771.3,a:0.994},"XM":{m:772.3,a:0.985},"XN":{m:775.3,a:0.978},"XO":{m:777.3,a:0.970},
+    "XP":{m:772.8,a:0.979},"XQ":{m:772.3,a:0.972},"XR":{m:769.3,a:1.002},"XS":{m:769.3,a:0.986},
+    "XT":{m:762.3,a:0.977},"XU":{m:774.3,a:0.972},"XV":{m:779.3,a:0.989},"XY":{m:770.3,a:0.977},
+    "XZ":{m:781.3,a:0.982},"QA":{m:772.3,a:0.987},"QB":{m:774.8,a:0.977},"QH":{m:771.8,a:0.978},
+    "QI":{m:775.3,a:0.989},"QJ":{m:774.3,a:0.981}
+};
+
+(function initTB10() {
+    const sel = document.getElementById('tb10-acid-sel');
+    if (!sel) return;
+    Object.keys(TB10_FLEET).forEach(k => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = `F-G${k} (${k})`;
+        if (k === 'XC') o.selected = true;
+        sel.appendChild(o);
+    });
+})();
+
+window.tb10SyncSelect = function(v) {
+    const u = (v || '').trim().toUpperCase();
+    if (TB10_FLEET[u]) document.getElementById('tb10-acid-sel').value = u;
+};
+
+window.tb10UpdateTripFuel = function() {
+    const mins = getNum('tb10-tripTime', 90);
+    document.getElementById('tb10-tf-live').innerText = `(${Math.ceil((mins / 60) * 10 * 2.7)} kg)`;
+};
+
+function tb10CheckCG(m, cg) {
+    if (m > 1150 || cg > 1.205) return false;
+    let fwd = 0.949;
+    if (m > 970 && m <= 1070) fwd = 0.949 + (m - 970) * ((1.010 - 0.949) / 100);
+    else if (m > 1070) fwd = 1.010 + (m - 1070) * ((1.083 - 1.010) / 80);
+    return cg >= fwd;
+}
+
+function drawCG(canvasId, poly, bounds, pts) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const r = c.getBoundingClientRect();
+    if (!r.width) return;
+    c.width = r.width * 2; c.height = r.height * 2; ctx.scale(2, 2);
+    const w = r.width, h = r.height; ctx.clearRect(0, 0, w, h);
+    const mx = x => ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * w;
+    const my = y => h - ((y - bounds.minY) / (bounds.maxY - bounds.minY)) * h;
+    ctx.strokeStyle = '#E5E5EA'; ctx.lineWidth = 1;
+    for (let x = bounds.gx0; x <= bounds.maxX; x += bounds.gxs) { ctx.beginPath(); ctx.moveTo(mx(x), 0); ctx.lineTo(mx(x), h); ctx.stroke(); }
+    for (let y = bounds.gy0; y <= bounds.maxY; y += bounds.gys) { ctx.beginPath(); ctx.moveTo(0, my(y)); ctx.lineTo(w, my(y)); ctx.stroke(); }
+    ctx.beginPath();
+    poly.forEach((p, i) => i ? ctx.lineTo(mx(p[0]), my(p[1])) : ctx.moveTo(mx(p[0]), my(p[1])));
+    ctx.closePath(); ctx.fillStyle = 'rgba(10,132,255,0.09)'; ctx.fill();
+    ctx.strokeStyle = '#0A84FF'; ctx.lineWidth = 2; ctx.stroke();
+    if (pts.length > 1) {
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(mx(p.x), my(p.y)) : ctx.moveTo(mx(p.x), my(p.y)));
+        ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    pts.forEach(p => {
+        ctx.fillStyle = p.color; ctx.beginPath();
+        ctx.arc(mx(p.x), my(p.y), 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFF'; ctx.lineWidth = 1.2; ctx.stroke();
+    });
+}
+
+window.calcTB10MB = function() {
+    const id = document.getElementById('tb10-acid-sel').value;
+    const ac = TB10_FLEET[id];
+    const eq = getNum('tb10-specEq', 160), pay = getNum('tb10-payload', 75);
+    const bf = getNum('tb10-blockFuel', 120), tf = getNum('tb10-taxiFuel', 3);
+    const trip = Math.ceil((getNum('tb10-tripTime', 90) / 60) * 10 * 2.7);
+    const matow = getNum('tb10-matow', 1150);
+    const dow = ac.m + eq, zfw = dow + pay, ramp = zfw + bf, tow = ramp - tf, lw = tow - trip;
+    const tof = bf - tf, opw = dow + tof, allPay = matow - opw, und = allPay - pay;
+    const towMom = ac.m * ac.a + eq * 1.165 + pay * 2.095 + (bf - tf) * 1.075;
+    const toCG = towMom / tow, ldgCG = (towMom - trip * 1.075) / lw;
+
+    const s = (i, v) => document.getElementById(i).innerText = Math.ceil(v);
+    s('tb10-r-bew', ac.m); s('tb10-r-eq', eq); s('tb10-r-dow', dow); s('tb10-r-pay', pay); s('tb10-r-zfw', zfw);
+    s('tb10-r-bf', bf); s('tb10-r-ramp', ramp); s('tb10-r-tf', tf); s('tb10-r-tow', tow);
+    s('tb10-r-bew2', ac.m); s('tb10-r-eq2', eq); s('tb10-r-dow2', dow); s('tb10-r-tof', tof); s('tb10-r-opw', opw);
+    s('tb10-r-pay2', pay); s('tb10-r-tow2', tow); s('tb10-r-trip', trip); s('tb10-r-lw', lw);
+    s('tb10-l-matow', matow); s('tb10-l-opw', opw); s('tb10-l-all', allPay); s('tb10-l-act', pay); s('tb10-l-und', und);
+
+    const setB = (vi, bi, m, cg) => {
+        document.getElementById(vi).innerText = cg.toFixed(3);
+        const ok = tb10CheckCG(m, cg), b = document.getElementById(bi);
+        b.innerText = ok ? 'IN' : 'OUT'; b.className = ok ? 'badge-in' : 'badge-out';
+    };
+    setB('tb10-cg-to', 'tb10-b-to', tow, toCG);
+    setB('tb10-cg-ldg', 'tb10-b-ldg', lw, ldgCG);
+
+    let al = '';
+    if (tow > matow) al += `<div class="danger-msg">🚫 TOW (${Math.ceil(tow)} kg) exceeds MATOW (${matow} kg)!</div>`;
+    if (und < 0) al += `<div class="danger-msg">🚫 Negative Underload!</div>`;
+    document.getElementById('tb10-mb-alerts').innerHTML = al;
+    document.getElementById('tb10-res-mb').style.display = 'block';
+    drawCG('tb10-cg-canvas', [[0.949, 800], [0.949, 970], [1.010, 1070], [1.083, 1150], [1.205, 1150], [1.205, 800]],
+        { minX: 0.88, maxX: 1.25, minY: 750, maxY: 1200, gx0: 0.9, gxs: 0.05, gy0: 800, gys: 100 },
+        [{ x: toCG, y: tow, color: '#FF3B30' }, { x: ldgCG, y: lw, color: '#34C759' }]);
+};
+
+const tb10Perf = { mass: 1150, wet: false, grass: false };
+window.tb10SetMass = (m) => {
+    tb10Perf.mass = m;
+    document.getElementById('tb10-m1092').classList.toggle('active', m === 1092);
+    document.getElementById('tb10-m1150').classList.toggle('active', m === 1150);
+};
+window.tb10SetCond = (k, v) => {
+    tb10Perf[k] = v;
+    if (k === 'wet') {
+        document.getElementById('tb10-dry').classList.toggle('active', !v);
+        document.getElementById('tb10-wet').classList.toggle('active', v);
+    } else {
+        document.getElementById('tb10-paved').classList.toggle('active', !v);
+        document.getElementById('tb10-grass').classList.toggle('active', v);
+    }
+};
+const TB10_AX = { T: [-20, 0, 15, 30, 40], Z: [0, 2000, 4000, 6000, 8000] };
+const TB10_TBL = {
+    TR: [[255, 305, 370, 445, 535], [295, 355, 425, 515, 625], [325, 390, 470, 570, 700], [360, 435, 525, 635, 775], [390, 470, 560, 680, 825]],
+    TD: [[395, 475, 575, 710, 890], [450, 550, 670, 835, 1060], [505, 610, 750, 940, 1230], [560, 680, 840, 1060, 1410], [600, 735, 905, 1155, 1560]],
+    L1150: [[410, 435, 465, 495, 530], [435, 470, 495, 530, 570], [460, 490, 520, 555, 590], [480, 510, 540, 585, 620], [495, 520, 565, 600, 635]],
+    L1092: [[390, 415, 440, 470, 505], [415, 445, 470, 505, 540], [435, 465, 495, 525, 560], [455, 485, 515, 555, 590], [470, 495, 535, 570, 605]]
+};
+window.calcTB10Perf = function() {
+    const rBase = getNum('tb10-rwyBase', 10), wd = getNum('tb10-windDir', 100), ws = getNum('tb10-windSpeed', 0);
+    const elev = getNum('tb10-elev', 434), oat = getNum('tb10-temp', 15), qnh = getNum('tb10-qnh', 1013);
+    const r1 = (rBase * 10) % 360, r2 = (r1 + 180) % 360;
+    const gc = r => { const a = (wd - r) * Math.PI / 180; return { hw: ws * Math.cos(a), xw: Math.abs(ws * Math.sin(a)) }; };
+    const c1 = gc(r1), c2 = gc(r2), best = c1.hw >= c2.hw ? c1 : c2, br = c1.hw >= c2.hw ? r1 : r2;
+    const zp = elev + (1013 - qnh) * 30;
+    let bR = biInterp(oat, zp, TB10_AX.T, TB10_AX.Z, TB10_TBL.TR);
+    let bD = biInterp(oat, zp, TB10_AX.T, TB10_AX.Z, TB10_TBL.TD);
+    let bL = biInterp(oat, zp, TB10_AX.T, TB10_AX.Z, tb10Perf.mass === 1092 ? TB10_TBL.L1092 : TB10_TBL.L1150);
+    if (tb10Perf.mass === 1092) { const wf = Math.pow(1092 / 1150, 2); bR *= wf; bD *= wf; }
+    if (tb10Perf.grass) { bR *= 1.25; bD *= 1.25; bL *= 1.25; }
+    const aw = (d, hw) => hw >= 0 ? d * (1 - hw * 0.01) : d * (1 + Math.abs(hw) * 0.03);
+    const wfL = tb10Perf.wet ? 1.15 : 1.0;
+    const rtor = aw(bR, best.hw) * 1.2, rtod = aw(bD, best.hw) * 1.2;
+    const l25 = aw(bL, best.hw) * wfL * 1.2, l0 = aw(bL * 1.6, best.hw) * wfL;
+
+    document.getElementById('tb10-out-rwy').innerText = `RWY ${(Math.round(br / 10) || 36).toString().padStart(2, '0')}`;
+    const isTw = best.hw < 0;
+    document.getElementById('tb10-out-wind').innerHTML = `<span class="${isTw ? 'wind-tw' : 'wind-hw'}">${isTw ? 'TW' : 'HW'} ${Math.abs(best.hw).toFixed(1)} kt</span><span class="wind-xw">XW ${best.xw.toFixed(1)} kt</span>`;
+    document.getElementById('tb10-out-zp').innerText = `${Math.round(zp)} ft`;
+    document.getElementById('tb10-out-oat').innerText = `${oat} °C`;
+    document.getElementById('tb10-out-rtor').innerText = `${Math.ceil(rtor)} m`;
+    document.getElementById('tb10-out-rtod').innerText = `${Math.ceil(rtod)} m`;
+    document.getElementById('tb10-out-l25').innerText = `${Math.ceil(l25)} m`;
+    document.getElementById('tb10-out-l0').innerText = `${Math.ceil(l0)} m`;
+
+    let al = '';
+    const tw = isTw ? Math.abs(best.hw) : 0, hw = isTw ? 0 : best.hw;
+    if (tw > 10 || best.xw > 20) al += `<div class="danger-msg">🚫 Exceeds VFR Limits (Max TW 10 kt, XW 20 kt).</div>`;
+    else if (tw > 0 || best.xw > 5 || hw > 20) al += `<div class="warning-msg">⚠️ Exceeds SOLO Limits (HW 20, XW 5, TW 0).</div>`;
+    document.getElementById('tb10-perf-alerts').innerHTML = al;
+    document.getElementById('tb10-res-perf').style.display = 'block';
+};
+
+// ======================================================================
+// 6. AIRCRAFT 2: TB20 LOGIC
+// ======================================================================
+const TB20_FLEET = {
+    "F-GGNX":{sn:1287,m:931.7,a:0.999}, "F-GJXB":{sn:1304,m:926.2,a:1.045}, "F-GJXA":{sn:1303,m:925.2,a:1.045}, "F-GMQK":{sn:1737,m:925.7,a:1.004},
+    "F-GEVP":{sn:753,m:913.2,a:1.009}, "F-GEVQ":{sn:796,m:906.2,a:1.025}, "F-GEVU":{sn:800,m:917.2,a:1.020}, "F-GEVX":{sn:802,m:921.2,a:1.021},
+    "F-GGNO":{sn:1213,m:929.2,a:1.043}, "F-GGNP":{sn:1264,m:935.2,a:1.010}, "F-GGNQ":{sn:1265,m:927.2,a:1.037}, "F-GGNR":{sn:1266,m:924.2,a:1.042},
+    "F-GGNS":{sn:1267,m:923.2,a:1.044}, "F-GGNT":{sn:1284,m:932.2,a:1.044}, "F-GGNU":{sn:1285,m:935.2,a:1.042}, "F-GGNV":{sn:1286,m:930.2,a:1.007},
+    "F-GGNY":{sn:1301,m:931.2,a:1.038}, "F-GGNZ":{sn:1302,m:927.2,a:1.034}, "F-GMQC":{sn:1620,m:923.2,a:1.047}, "F-GMQD":{sn:1621,m:925.7,a:0.995},
+    "F-GMQE":{sn:1622,m:926.2,a:1.039}, "F-GMQG":{sn:1624,m:922.2,a:0.998}
+};
+
+(function initTB20() {
+    const sel = document.getElementById('tb20-acid');
+    if (!sel) return;
+    Object.keys(TB20_FLEET).forEach(k => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = k;
+        if (k === 'F-GGNX') o.selected = true;
+        sel.appendChild(o);
+    });
+})();
+
+function tb20CheckCG(m, cg) {
+    if (m > 1400 || cg > 1.205) return false;
+    const fwd = m <= 1000 ? 0.913 : (m <= 1250 ? 0.913 + (m - 1000) * 0.036 / 250 : 0.949 + (m - 1250) * 0.122 / 150);
+    return cg >= fwd;
+}
+
+window.calcTB20MB = function() {
+    const ac = TB20_FLEET[document.getElementById('tb20-acid').value];
+    const mF = getNum('tb20-front', 165), mR = getNum('tb20-rear', 0), mL = getNum('tb20-lugg', 0);
+    const bf = getNum('tb20-bf', 66) * 2.7, tf = getNum('tb20-tf', 1.5) * 2.7, tripU = getNum('tb20-trip', 14), trip = tripU * 2.7;
+    const pay = mR + mL, dow = ac.m + mF, zfw = dow + pay, ramp = zfw + bf, tow = ramp - tf, lw = tow - trip;
+    const tof = bf - tf, opw = dow + tof, allPay = 1400 - opw, und = allPay - pay, mlm = ac.sn <= 803 ? 1335 : 1400;
+    const towMom = ac.m * ac.a + mF * 1.155 + mR * 2.035 + mL * 2.600 + tof * 1.085;
+    const toCG = towMom / tow, ldgCG = (towMom - trip * 1.085) / lw;
+
+    const s = (i, v) => document.getElementById(i).innerText = Math.ceil(v);
+    s('tb20-r-bew', ac.m); s('tb20-r-f', mF); s('tb20-r-dow', dow); s('tb20-r-pay', pay); s('tb20-r-zfw', zfw);
+    s('tb20-r-bf', bf); s('tb20-r-ramp', ramp); s('tb20-r-tf', tf); s('tb20-r-tow', tow);
+    s('tb20-r-bew2', ac.m); s('tb20-r-f2', mF); s('tb20-r-dow2', dow); s('tb20-r-tof', tof); s('tb20-r-opw', opw);
+    s('tb20-r-pay2', pay); s('tb20-r-tow2', tow); s('tb20-r-trip', trip); s('tb20-r-lw', lw);
+    s('tb20-l-opw', opw); s('tb20-l-all', allPay); s('tb20-l-act', pay); s('tb20-l-und', und);
+    document.getElementById('tb20-lbl-lw').innerText = `= LW (${mlm})`;
+
+    const setB = (vi, bi, m, cg) => {
+        document.getElementById(vi).innerText = cg.toFixed(3);
+        const ok = tb20CheckCG(m, cg), b = document.getElementById(bi);
+        b.innerText = ok ? 'IN' : 'OUT'; b.className = ok ? 'badge-in' : 'badge-out';
+    };
+    setB('tb20-cg-to', 'tb20-b-to', tow, toCG);
+    setB('tb20-cg-ldg', 'tb20-b-ldg', lw, ldgCG);
+
+    let al = '';
+    if (mL > 65) al += `<div class="danger-msg">🚫 Luggage exceeds max 65 kg!</div>`;
+    if (tow > 1400) al += `<div class="danger-msg">🚫 TOW (${tow.toFixed(1)} kg) exceeds 1400 kg!</div>`;
+    if (lw > mlm) al += `<div class="danger-msg">🚫 LW (${lw.toFixed(1)} kg) exceeds MLM ${mlm} kg!</div>`;
+    document.getElementById('tb20-mb-alerts').innerHTML = al;
+    document.getElementById('tb20-lim-trip').placeholder = tripU;
+    document.getElementById('tb20-res-mb').style.display = 'block';
+    drawCG('tb20-cg-canvas', [[0.913, 850], [0.913, 1000], [0.949, 1250], [1.071, 1400], [1.205, 1400], [1.205, 850]],
+        { minX: 0.88, maxX: 1.25, minY: 850, maxY: 1450, gx0: 0.9, gxs: 0.05, gy0: 900, gys: 100 },
+        [{ x: toCG, y: tow, color: '#FF3B30' }, { x: ldgCG, y: lw, color: '#34C759' }]);
+};
+
+const tb20Perf = { wet: false, grass: false, lWet: false, lGrass: false };
+window.tb20SetCond = (k, v) => {
+    tb20Perf[k] = v;
+    if (k === 'wet') {
+        document.getElementById('tb20-dry').classList.toggle('active', !v);
+        document.getElementById('tb20-wet').classList.toggle('active', v);
+    } else {
+        document.getElementById('tb20-paved').classList.toggle('active', !v);
+        document.getElementById('tb20-grass').classList.toggle('active', v);
+    }
+};
+window.tb20SetLimCond = (k, v) => {
+    tb20Perf[k === 'wet' ? 'lWet' : 'lGrass'] = v;
+    document.getElementById(`tb20-lim-${k === 'wet' ? 'dry' : 'paved'}`).classList.toggle('active', !v);
+    document.getElementById(`tb20-lim-${k === 'wet' ? 'wet' : 'grass'}`).classList.toggle('active', v);
+};
+const TB20_AX = { T: [-20, 0, 20], Z: [0, 2000, 4000, 6000, 8000, 10000] };
+const TB20_TBL = {
+    TR: [[340, 398, 466, 547, 646, 761], [405, 476, 559, 659, 781, 923], [477, 562, 662, 784, 932, 1106]],
+    TD: [[529, 621, 734, 881, 1078, 1359], [635, 753, 902, 1103, 1395, 1887], [757, 907, 1105, 1390, 1864, 3003]],
+    LD1075: [[435, 455, 480, 505, 530, 560], [460, 485, 510, 535, 565, 600], [490, 515, 545, 570, 605, 640]],
+    LD1400: [[520, 550, 575, 610, 645, 680], [555, 585, 615, 645, 685, 725], [595, 625, 655, 690, 730, 770]]
+};
+window.calcTB20Perf = function() {
+    const rBase = getNum('tb20-rwyBase', 3), wd = getNum('tb20-windDir', 360), ws = getNum('tb20-windSpeed', 0);
+    const elev = getNum('tb20-elev', 434), oat = getNum('tb20-temp', 15), qnh = getNum('tb20-qnh', 1013);
+    const r1 = (rBase * 10) % 360, r2 = (r1 + 180) % 360;
+    const gc = r => { const a = (wd - r) * Math.PI / 180; return { hw: ws * Math.cos(a), xw: Math.abs(ws * Math.sin(a)) }; };
+    const c1 = gc(r1), c2 = gc(r2), best = c1.hw >= c2.hw ? c1 : c2, br = c1.hw >= c2.hw ? r1 : r2;
+    const zp = elev + (1013 - qnh) * 30, dISA = oat - (15 - 1.98 * zp / 1000);
+    let bR = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.TR);
+    let bD = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.TD);
+    let bL = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.LD1400);
+    if (tb20Perf.grass) { bR *= 1.25; bD *= 1.25; bL *= 1.25; }
+    const aw = (d, hw) => hw >= 0 ? d * (1 - hw * 0.01) : d * (1 + Math.abs(hw) * 0.03);
+    const rtor = aw(bR, best.hw) * 1.2, rtod = aw(bD, best.hw) * 1.2;
+    let l40 = aw(bL, best.hw) * 1.2; if (tb20Perf.wet) l40 *= 1.15;
+
+    document.getElementById('tb20-out-rwy').innerText = `RWY ${(Math.round(br / 10) || 36).toString().padStart(2, '0')}`;
+    const isTw = best.hw < 0;
+    document.getElementById('tb20-out-wind').innerHTML = `<span class="${isTw ? 'wind-tw' : 'wind-hw'}">${isTw ? 'TW' : 'HW'} ${Math.abs(best.hw).toFixed(1)} kt</span><span class="wind-xw">XW ${best.xw.toFixed(1)} kt</span>`;
+    document.getElementById('tb20-out-zp').innerText = `${Math.round(zp)} ft`;
+    document.getElementById('tb20-out-oat').innerText = `${oat} °C`;
+    document.getElementById('tb20-out-rtor').innerText = `${Math.round(rtor)} m`;
+    document.getElementById('tb20-out-rtod').innerText = `${Math.round(rtod)} m`;
+    document.getElementById('tb20-out-l40').innerText = `${Math.round(l40)} m`;
+    document.getElementById('tb20-out-l10').innerText = `${Math.round(l40 * 1.4)} m`;
+    document.getElementById('tb20-out-l0').innerText = `${Math.round((l40 * 1.6) / 1.2)} m`;
+
+    let al = '';
+    const tw = isTw ? Math.abs(best.hw) : 0, hw = isTw ? 0 : best.hw;
+    if (tw > 10 || best.xw > 20) al += `<div class="danger-msg">🚫 Exceeds VFR Limits (Max TW 10 kt, XW 20 kt).</div>`;
+    else if (tw > 0 || best.xw > 5 || hw > 20) al += `<div class="warning-msg">⚠️ Exceeds SOLO Limits (HW 20, XW 5, TW 0).</div>`;
+    document.getElementById('tb20-perf-alerts').innerHTML = al;
+    document.getElementById('tb20-lim-elev').placeholder = elev;
+    document.getElementById('tb20-lim-qnh').placeholder = qnh;
+    document.getElementById('tb20-lim-oat').placeholder = oat;
+    document.getElementById('tb20-lim-hw').placeholder = Math.round(best.hw);
+    document.getElementById('tb20-res-perf').style.display = 'block';
+};
+
+window.calcTB20Lim = function() {
+    const lda = getNum('tb20-lim-lda', 2050), slope = getNum('tb20-lim-slope', 0);
+    const elev = getNum('tb20-lim-elev', 434), qnh = getNum('tb20-lim-qnh', 1013);
+    const oat = getNum('tb20-lim-oat', 15), hw = getNum('tb20-lim-hw', 0), tf = getNum('tb20-lim-trip', 14);
+    const zp = elev + (1013 - qnh) * 30, dISA = oat - (15 - 1.98 * zp / 1000);
+    const wf = hw >= 0 ? (1 - hw * 0.01) : (1 + Math.abs(hw) * 0.03);
+    const allow = lda / (1.2 * (tb20Perf.lWet ? 1.15 : 1) * (tb20Perf.lGrass ? 1.2 : 1) * wf * (1 + Math.max(0, slope) * 0.05));
+    const l1 = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.LD1075);
+    const l2 = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.LD1400);
+    const maxRLW = allow >= l2 ? 1400 : 1075 + ((allow - l1) / (l2 - l1)) * 325;
+    const ac = TB20_FLEET[document.getElementById('tb20-acid').value], mlm = ac.sn <= 803 ? 1335 : 1400;
+    const rf = maxRLW + tf * 2.7, mf = mlm + tf * 2.7, rtow = Math.min(1400, rf, mf);
+    document.getElementById('tb20-out-rlw').innerText = `${Math.floor(maxRLW)} kg`;
+    document.getElementById('tb20-out-rf').innerText = `${Math.floor(rf)} kg`;
+    document.getElementById('tb20-out-mf').innerText = `${Math.floor(mf)} kg`;
+    document.getElementById('tb20-out-rtow').innerText = rtow >= 1400 ? '1400 kg' : `${Math.floor(rtow)} kg`;
+    document.getElementById('tb20-res-lim').style.display = 'block';
+};
+
+// ======================================================================
+// 6B. AIRCRAFT 2B: TB20 TXi LOGIC (OM-B Ed1 2025/2026 & QRH Ed1-Amd0)
+// ======================================================================
+const TB20TXI_FLEET = {
+    "F-GMQF":{type:"28V",sn:1623,m:905.2,a:1.040,mom:941.732},
+    "F-GMQL":{type:"28V",sn:1738,m:907.2,a:0.976,mom:885.312},
+    "F-GMQM":{type:"28V",sn:1739,m:907.2,a:1.010,mom:915.912},
+    "F-GMQN":{type:"28V",sn:1740,m:914.7,a:1.015,mom:928.017},
+    "F-GMQO":{type:"28V",sn:1741,m:908.7,a:0.998,mom:906.608},
+    "F-GTYA":{type:"GT", sn:2150,m:938.2,a:0.976,mom:915.530},
+    "F-GTYB":{type:"GT", sn:2153,m:928.2,a:0.985,mom:914.076},
+    "F-GTYC":{type:"GT", sn:2154,m:936.2,a:1.012,mom:947.031},
+    "F-GTYD":{type:"GT", sn:2157,m:919.2,a:0.980,mom:900.660},
+    "F-GTYE":{type:"GT", sn:2159,m:931.2,a:0.986,mom:918.163},
+    "F-GTYF":{type:"GT", sn:2162,m:931.2,a:1.001,mom:931.812},
+    "F-GTYG":{type:"GT", sn:2163,m:927.2,a:0.985,mom:913.092},
+    "F-GTYH":{type:"GT", sn:2170,m:929.2,a:0.973,mom:903.996},
+    "F-GTYI":{type:"GT", sn:2185,m:933.2,a:0.983,mom:917.144},
+    "F-GTYJ":{type:"GT", sn:2186,m:933.2,a:0.975,mom:909.736}
+};
+
+const tb20txiState = {
+    cabin: 'PAX', fuelUnit: 'USG', matow: 1400, withAlt: true,
+    crzPower: 65, cond: 'DRY', surf: 'PAVED', lCond: 'DRY', lSurf: 'PAVED'
+};
+
+(function initTB20TXi() {
+    const sel = document.getElementById('tb20txi-acid');
+    if (!sel) return;
+    Object.entries(TB20TXI_FLEET).forEach(([k, v]) => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = `${k} (${v.type})`;
+        if (k === 'F-GMQL') o.selected = true;
+        sel.appendChild(o);
+    });
+})();
+
+window.tb20txiOnSelectAc = function() {
+    const ac = TB20TXI_FLEET[document.getElementById('tb20txi-acid').value];
+    if (!ac) return;
+    document.getElementById('tb20txi-type-badge').innerText = `(${ac.type} · SN ${ac.sn})`;
+    document.getElementById('tb20txi-lugg-lim').innerText = ac.type === '28V' ? '(max 60 kg placard / 65 kg)' : '(max 65 kg)';
+    document.getElementById('txi-crz-type').innerText = ac.type === 'GT' ? 'TB20 GT (+2 kt)' : 'TB20 28V (Non-GT)';
+    tb20txiCalcCruise();
+};
+
+window.tb20txiSetCabin = function(mode) {
+    tb20txiState.cabin = mode;
+    document.getElementById('tb20txi-cfg-pax').classList.toggle('active', mode === 'PAX');
+    document.getElementById('tb20txi-cfg-cargo').classList.toggle('active', mode === 'CARGO');
+    document.getElementById('tb20txi-rear-row').style.display = mode === 'PAX' ? 'flex' : 'none';
+    document.getElementById('tb20txi-cargo-row').style.display = mode === 'CARGO' ? 'flex' : 'none';
+};
+
+window.tb20txiSetFuelUnit = function(u) {
+    tb20txiState.fuelUnit = u;
+    document.getElementById('tb20txi-fu-usg').classList.toggle('active', u === 'USG');
+    document.getElementById('tb20txi-fu-l').classList.toggle('active', u === 'L');
+    document.getElementById('tb20txi-bf').placeholder = u === 'USG' ? '56' : '212';
+    document.getElementById('tb20txi-tf').placeholder = u === 'USG' ? '1.5' : '6';
+    document.getElementById('tb20txi-trip').placeholder = u === 'USG' ? '20' : '76';
+};
+
+window.calcTB20TXiMB = function() {
+    const ac = TB20TXI_FLEET[document.getElementById('tb20txi-acid').value];
+    const mF = getNum('tb20txi-front', 165);
+    const mR = tb20txiState.cabin === 'PAX' ? getNum('tb20txi-rear', 0) : 0;
+    const mCargo = tb20txiState.cabin === 'CARGO' ? getNum('tb20txi-cargo', 0) : 0;
+    const mL = getNum('tb20txi-lugg', 0);
+
+    const kF = tb20txiState.fuelUnit === 'USG' ? 2.7 : 0.72;
+    const bfRaw = getNum('tb20txi-bf', tb20txiState.fuelUnit === 'USG' ? 56 : 212);
+    const tfRaw = getNum('tb20txi-tf', tb20txiState.fuelUnit === 'USG' ? 1.5 : 6);
+    const tripRaw = getNum('tb20txi-trip', tb20txiState.fuelUnit === 'USG' ? 20 : 76);
+    const bf = bfRaw * kF, tf = tfRaw * kF, trip = tripRaw * kF;
+    const bfUsg = tb20txiState.fuelUnit === 'USG' ? bfRaw : bfRaw / 3.785;
+    const tripUsg = tb20txiState.fuelUnit === 'USG' ? tripRaw : tripRaw / 3.785;
+
+    const pay = mR + mCargo + mL, dow = ac.m + mF, zfw = dow + pay;
+    const ramp = zfw + bf, tow = ramp - tf, lw = tow - trip;
+    const tof = Math.max(0, bf - tf), opw = dow + tof;
+    const allPay = tb20txiState.matow - opw, und = allPay - pay;
+
+    const towMom = ac.mom + mF * 1.155 + mR * 2.035 + mCargo * 1.900 + mL * 2.600 + tof * 1.085;
+    const toCG = towMom / tow, ldgCG = (towMom - trip * 1.085) / lw;
+    const vref = linInterp(lw, [1000, 1100, 1200, 1300, 1400], [64, 68, 70, 73, 76]);
+
+    const s = (i, v) => document.getElementById(i).innerText = v.toFixed(1);
+    s('tb20txi-r-bew', ac.m); s('tb20txi-r-f', mF); s('tb20txi-r-dow', dow); s('tb20txi-r-pay', pay); s('tb20txi-r-zfw', zfw);
+    s('tb20txi-r-bf', bf); s('tb20txi-r-ramp', ramp); s('tb20txi-r-tf', tf); s('tb20txi-r-tow', tow);
+    s('tb20txi-r-bew2', ac.m); s('tb20txi-r-f2', mF); s('tb20txi-r-dow2', dow); s('tb20txi-r-tof', tof); s('tb20txi-r-opw', opw);
+    s('tb20txi-r-pay2', pay); s('tb20txi-r-tow2', tow); s('tb20txi-r-trip', trip); s('tb20txi-r-lw', lw);
+    document.getElementById('tb20txi-l-matow').innerText = tb20txiState.matow;
+    s('tb20txi-l-opw', opw); s('tb20txi-l-all', allPay); s('tb20txi-l-act', pay); s('tb20txi-l-und', und);
+    document.getElementById('tb20txi-vref-badge').innerText = `Vref: ${Math.round(vref)} kt`;
+
+    const setB = (vi, bi, m, cg) => {
+        document.getElementById(vi).innerText = cg.toFixed(3);
+        const ok = tb20CheckCG(m, cg), b = document.getElementById(bi);
+        b.innerText = ok ? 'IN' : 'OUT'; b.className = ok ? 'badge-in' : 'badge-out';
+    };
+    setB('tb20txi-cg-to', 'tb20txi-b-to', tow, toCG);
+    setB('tb20txi-cg-ldg', 'tb20txi-b-ldg', lw, ldgCG);
+
+    let al = '';
+    if (mR > 231) al += `<div class="danger-msg">🚫 Rear seats (${mR} kg) exceed max 231 kg!</div>`;
+    if (mCargo > 260) al += `<div class="danger-msg">🚫 Cargo (${mCargo} kg) exceeds max 260 kg!</div>`;
+    if (mL > 65) al += `<div class="danger-msg">🚫 Luggage (${mL} kg) exceeds max 65 kg!</div>`;
+    else if (ac.type === '28V' && mL > 60) al += `<div class="warning-msg">⚠️ 28V baggage door placard limit is 60 kg (132 lbs).</div>`;
+    if (bfUsg > 86.2) al += `<div class="danger-msg">🚫 Block Fuel (${bfUsg.toFixed(1)} USG) exceeds 86.2 USG usable!</div>`;
+    if (tow > tb20txiState.matow) al += `<div class="danger-msg">🚫 TOM (${tow.toFixed(1)} kg) exceeds MATOW (${tb20txiState.matow} kg)!</div>`;
+    if (lw > 1400) al += `<div class="danger-msg">🚫 LM (${lw.toFixed(1)} kg) exceeds MLM 1400 kg!</div>`;
+    document.getElementById('tb20txi-mb-alerts').innerHTML = al;
+    document.getElementById('tb20txi-lim-trip').placeholder = tripUsg.toFixed(1);
+    document.getElementById('tb20txi-res-mb').style.display = 'block';
+    drawCG('tb20txi-cg-canvas', [[0.913, 850], [0.913, 1000], [0.949, 1250], [1.071, 1400], [1.205, 1400], [1.205, 850]],
+        { minX: 0.88, maxX: 1.25, minY: 850, maxY: 1450, gx0: 0.9, gxs: 0.05, gy0: 900, gys: 100 },
+        [{ x: toCG, y: tow, color: '#FF3B30' }, { x: ldgCG, y: lw, color: '#34C759' }]);
+};
+
+window.tb20txiSetAltMode = function(w) {
+    tb20txiState.withAlt = w;
+    document.getElementById('txi-f-alt-yes').classList.toggle('active', w);
+    document.getElementById('txi-f-alt-no').classList.toggle('active', !w);
+    document.getElementById('txi-f-alt-row').style.display = w ? 'flex' : 'none';
+    tb20txiCalcFuel();
+};
+
+window.tb20txiCalcFuel = function() {
+    const leg = getNum('txi-f-leg', 14), arr = getNum('txi-f-arr', 2.5);
+    const trip = Math.max(0, leg + arr);
+    const cont = Math.max(1.5, trip * 0.05);
+    const alt = tb20txiState.withAlt ? getNum('txi-f-alt', 6) : 4.0;
+    const frf = 10.5;
+    const miniTO = trip + cont + alt + frf;
+    const taxi = getNum('txi-f-taxi', 1.5), extra = getNum('txi-f-extra', 0);
+    const cpt = miniTO + taxi + extra;
+    const blk = getNum('txi-f-block', 45);
+
+    document.getElementById('txi-fo-trip').innerText = `${trip.toFixed(1)} USG (${Math.round(trip * 3.785)} L)`;
+    document.getElementById('txi-fo-cont').innerText = `${cont.toFixed(1)} USG`;
+    document.getElementById('txi-fo-alt').innerText = `${alt.toFixed(1)} USG`;
+    document.getElementById('txi-fo-minito').innerText = `${miniTO.toFixed(1)} USG`;
+    document.getElementById('txi-fo-cpt').innerText = `${cpt.toFixed(1)} USG`;
+
+    let al = '';
+    if (blk > 86.2) al += `<div class="danger-msg">🚫 Block Fuel (${blk} USG) exceeds 86.2 USG max usable!</div>`;
+    else if (blk < 14) al += `<div class="danger-msg">🚫 Prohibited: Fuel on board < 1 hour of flight (14 USG)!</div>`;
+    else if (blk < cpt) al += `<div class="danger-msg">🚫 Block Fuel (${blk} USG) < CPT Decision Fuel (${cpt.toFixed(1)} USG)!</div>`;
+    else al += `<div class="ok-msg">✅ Block Fuel (${blk} USG) ≥ CPT Decision (+${(blk - cpt).toFixed(1)} USG)</div>`;
+    document.getElementById('txi-f-alerts').innerHTML = al;
+    return { trip, taxi, blk };
+};
+
+window.tb20txiSyncFuelToAll = function() {
+    const f = tb20txiCalcFuel();
+    tb20txiSetFuelUnit('USG');
+    document.getElementById('tb20txi-bf').value = f.blk.toFixed(1);
+    document.getElementById('tb20txi-tf').value = f.taxi.toFixed(1);
+    document.getElementById('tb20txi-trip').value = f.trip.toFixed(1);
+    document.getElementById('tb20txi-lim-trip').value = f.trip.toFixed(1);
+    document.getElementById('txi-f-alerts').innerHTML += `<div class="ok-msg">🔄 Synced to TB20 TXi M&B and Limits!</div>`;
+};
+
+// TB20 TXi Cruise Performance Tables (QRH p.9-16, Best Power, 2300 RPM)
+const TXI_CRZ_DISA = [-20, -10, 0, 10, 20];
+const TXI_CRZ55_ZP = [500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000];
+const TXI_CRZ55_MP = [
+    [19.1, 19.0, 18.7, 18.5, 18.3, 18.1, 17.9, 17.7, 17.4, 17.2, 17.0],
+    [19.6, 19.5, 19.2, 19.0, 18.8, 18.6, 18.4, 18.2, 17.9, 17.7, 17.5],
+    [20.1, 20.0, 19.7, 19.5, 19.3, 19.1, 18.9, 18.7, 18.4, 18.2, 18.0],
+    [20.6, 20.5, 20.2, 20.0, 19.8, 19.6, 19.4, 19.2, 18.9, 18.7, 18.5],
+    [21.1, 21.0, 20.7, 20.5, 20.3, 20.1, 19.9, 19.7, 19.4, 19.2, 19.0]
+];
+const TXI_CRZ55_KIAS = [
+    [132, 132, 131, 130, 129, 128, 128, 127, 126, 125, 124],
+    [130, 130, 129, 129, 128, 127, 127, 126, 125, 124, 123],
+    [129, 129, 128, 128, 127, 126, 125, 124, 123, 122, 120],
+    [128, 128, 127, 126, 126, 125, 124, 123, 122, 120, 119],
+    [128, 127, 126, 126, 125, 124, 123, 122, 120, 119, 118]
+];
+const TXI_CRZ55_TAS = [
+    [128, 129, 130, 131, 132, 133, 135, 136, 137, 138, 139],
+    [129, 130, 131, 132, 133, 134, 136, 137, 138, 139, 140],
+    [130, 131, 132, 134, 135, 136, 137, 138, 139, 140, 140],
+    [131, 132, 133, 134, 136, 137, 138, 139, 140, 140, 141],
+    [133, 133, 134, 136, 137, 138, 139, 140, 140, 141, 142]
+];
+const TXI_CRZ65_ZP = [500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000];
+const TXI_CRZ65_MP = [
+    [21.6, 21.3, 21.1, 20.8, 20.6, 20.4, 20.2, 20.0, 19.7],
+    [22.1, 21.8, 21.6, 21.3, 21.1, 20.9, 20.7, 20.4, 20.2],
+    [22.6, 22.3, 22.1, 21.8, 21.6, 21.4, 21.2, 21.0, 20.7],
+    [23.1, 22.8, 22.6, 22.3, 22.1, 21.9, 21.7, 21.4, 21.2],
+    [23.6, 23.3, 23.1, 22.8, 22.6, 22.4, 22.2, 22.0, 21.7]
+];
+const TXI_CRZ65_KIAS = [
+    [141, 141, 140, 139, 139, 138, 137, 137, 136],
+    [138, 139, 139, 138, 137, 136, 136, 135, 134],
+    [138, 139, 138, 137, 137, 136, 135, 134, 133],
+    [139, 139, 137, 136, 135, 134, 134, 134, 133],
+    [137, 137, 136, 136, 135, 134, 133, 132, 131]
+];
+const TXI_CRZ65_TAS = [
+    [136, 138, 139, 140, 142, 143, 144, 146, 147],
+    [137, 139, 141, 142, 143, 144, 146, 147, 148],
+    [139, 141, 142, 143, 145, 146, 147, 149, 150],
+    [142, 143, 144, 145, 146, 147, 149, 151, 152],
+    [143, 144, 145, 147, 148, 149, 150, 152, 153]
+];
+
+window.tb20txiSetCruiseMode = function(p) {
+    tb20txiState.crzPower = p;
+    document.getElementById('txi-crz-55').classList.toggle('active', p === 55);
+    document.getElementById('txi-crz-65').classList.toggle('active', p === 65);
+    tb20txiCalcCruise();
+};
+
+window.tb20txiCalcCruise = function() {
+    const ac = TB20TXI_FLEET[document.getElementById('tb20txi-acid').value] || { type: '28V' };
+    const zp = getNum('txi-crz-zp', 5000), oat = getNum('txi-crz-oat', 5);
+    const dISA = oat - (15 - 1.98 * zp / 1000);
+    const is65 = tb20txiState.crzPower === 65;
+    const zAx = is65 ? TXI_CRZ65_ZP : TXI_CRZ55_ZP;
+    const mp = biInterp(dISA, zp, TXI_CRZ_DISA, zAx, is65 ? TXI_CRZ65_MP : TXI_CRZ55_MP);
+    const gtBonus = ac.type === 'GT' ? 2 : 0;
+    const kias = biInterp(dISA, zp, TXI_CRZ_DISA, zAx, is65 ? TXI_CRZ65_KIAS : TXI_CRZ55_KIAS) + gtBonus;
+    const tas = biInterp(dISA, zp, TXI_CRZ_DISA, zAx, is65 ? TXI_CRZ65_TAS : TXI_CRZ55_TAS) + gtBonus;
+
+    document.getElementById('txi-crz-disa-lbl').innerText = `(ISA${dISA >= 0 ? '+' : ''}${dISA.toFixed(0)})`;
+    document.getElementById('txi-crz-mp').innerText = `${mp.toFixed(1)}"`;
+    document.getElementById('txi-crz-ff').innerText = is65 ? '14.0 USG/h' : '12.6 USG/h';
+    document.getElementById('txi-crz-kias').innerText = `${Math.round(kias)} kt`;
+    document.getElementById('txi-crz-tas').innerText = `${Math.round(tas)} kt`;
+};
+
+window.tb20txiSetCond = function(k, v) {
+    tb20txiState[k] = v;
+    if (k === 'cond') {
+        document.getElementById('tb20txi-dry').classList.toggle('active', v === 'DRY');
+        document.getElementById('tb20txi-wet').classList.toggle('active', v === 'WET');
+        document.getElementById('tb20txi-con').classList.toggle('active', v === 'CONTAM');
+    } else {
+        document.getElementById('tb20txi-paved').classList.toggle('active', v === 'PAVED');
+        document.getElementById('tb20txi-grass').classList.toggle('active', v === 'GRASS');
+    }
+};
+
+window.tb20txiSetLimCond = function(k, v) {
+    tb20txiState[k === 'cond' ? 'lCond' : 'lSurf'] = v;
+    if (k === 'cond') {
+        document.getElementById('tb20txi-lim-dry').classList.toggle('active', v === 'DRY');
+        document.getElementById('tb20txi-lim-wet').classList.toggle('active', v === 'WET');
+        document.getElementById('tb20txi-lim-con').classList.toggle('active', v === 'CONTAM');
+    } else {
+        document.getElementById('tb20txi-lim-paved').classList.toggle('active', v === 'PAVED');
+        document.getElementById('tb20txi-lim-grass').classList.toggle('active', v === 'GRASS');
+    }
+};
+
+window.calcTB20TXiPerf = function() {
+    const rBase = getNum('tb20txi-rwyBase', 10), wd = getNum('tb20txi-windDir', 100), ws = getNum('tb20txi-windSpeed', 0);
+    const elev = getNum('tb20txi-elev', 434), oat = getNum('tb20txi-temp', 15), qnh = getNum('tb20txi-qnh', 1013);
+    const r1 = (rBase * 10) % 360, r2 = (r1 + 180) % 360;
+    const gc = r => { const a = (wd - r) * Math.PI / 180; return { hw: ws * Math.cos(a), xw: Math.abs(ws * Math.sin(a)) }; };
+    const c1 = gc(r1), c2 = gc(r2), best = c1.hw >= c2.hw ? c1 : c2, br = c1.hw >= c2.hw ? r1 : r2;
+    const zp = elev + (1013 - qnh) * 30, dISA = oat - (15 - 1.98 * zp / 1000);
+
+    let bR = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.TR);
+    let bD = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.TD);
+    let bL = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.LD1400);
+    if (tb20txiState.surf === 'GRASS') { bR *= 1.25; bD *= 1.25; bL *= 1.25; }
+    const aw = (d, hw) => hw >= 0 ? d * (1 - hw * 0.01) : d * (1 + Math.abs(hw) * 0.03);
+    const contamF = tb20txiState.cond === 'CONTAM' ? 1.5 : 1.0;
+    const wetF = tb20txiState.cond === 'WET' ? 1.15 : 1.0;
+
+    const rtor = aw(bR, best.hw) * 1.2 * contamF;
+    const rtod = aw(bD, best.hw) * 1.2 * contamF;
+    const l40 = aw(bL, best.hw) * 1.2 * wetF * contamF;
+    const l10 = l40 * 1.4;
+    const l0 = (aw(bL, best.hw) * 1.6) * wetF * contamF;
+
+    document.getElementById('tb20txi-out-rwy').innerText = `RWY ${(Math.round(br / 10) || 36).toString().padStart(2, '0')}`;
+    const isTw = best.hw < 0;
+    document.getElementById('tb20txi-out-wind').innerHTML = `<span class="${isTw ? 'wind-tw' : 'wind-hw'}">${isTw ? 'TW' : 'HW'} ${Math.abs(best.hw).toFixed(1)} kt</span><span class="wind-xw">XW ${best.xw.toFixed(1)} kt</span>`;
+    document.getElementById('tb20txi-out-zp').innerText = `${Math.round(zp)} ft / ISA${dISA >= 0 ? '+' : ''}${dISA.toFixed(0)}°C`;
+    document.getElementById('tb20txi-out-rtor').innerText = `${Math.ceil(rtor)} m`;
+    document.getElementById('tb20txi-out-rtod').innerText = `${Math.ceil(rtod)} m`;
+    document.getElementById('tb20txi-out-l40').innerText = `${Math.ceil(l40)} m`;
+    document.getElementById('tb20txi-out-l10').innerText = `${Math.ceil(l10)} m`;
+    document.getElementById('tb20txi-out-l0').innerText = `${Math.ceil(l0)} m`;
+
+    let al = '';
+    const tw = isTw ? Math.abs(best.hw) : 0;
+    if (tb20txiState.cond === 'CONTAM' && (tw > 0 || best.xw > 5)) {
+        al += `<div class="danger-msg">🚫 Exceeds CONTAM Limits (Max XW 5 kt, No TW, FI must be PIC)!</div>`;
+    } else if (tw > 10 || best.xw > 25) {
+        al += `<div class="danger-msg">🚫 Exceeds TB20 TXi Wind Limits (Max XW 25 kt, TW 10 kt)!</div>`;
+    }
+    document.getElementById('tb20txi-perf-alerts').innerHTML = al;
+    document.getElementById('tb20txi-lim-elev').placeholder = elev;
+    document.getElementById('tb20txi-lim-qnh').placeholder = qnh;
+    document.getElementById('tb20txi-lim-oat').placeholder = oat;
+    document.getElementById('tb20txi-lim-hw').placeholder = Math.round(best.hw);
+    document.getElementById('tb20txi-res-perf').style.display = 'block';
+};
+
+window.calcTB20TXiLim = function() {
+    const lda = getNum('tb20txi-lim-lda', 1933), slope = getNum('tb20txi-lim-slope', 0);
+    const elev = getNum('tb20txi-lim-elev', 434), qnh = getNum('tb20txi-lim-qnh', 1013);
+    const oat = getNum('tb20txi-lim-oat', 15), hw = getNum('tb20txi-lim-hw', 0), tf = getNum('tb20txi-lim-trip', 20);
+    const zp = elev + (1013 - qnh) * 30, dISA = oat - (15 - 1.98 * zp / 1000);
+    const wf = hw >= 0 ? (1 - hw * 0.01) : (1 + Math.abs(hw) * 0.03);
+    const wetF = tb20txiState.lCond === 'WET' ? 1.15 : 1.0;
+    const conF = tb20txiState.lCond === 'CONTAM' ? 1.5 : 1.0;
+    const grsF = tb20txiState.lSurf === 'GRASS' ? 1.25 : 1.0;
+
+    const allow = lda / (1.2 * wetF * conF * grsF * wf * (1 + Math.max(0, slope) * 0.05));
+    const l1 = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.LD1075);
+    const l2 = biInterp(dISA, zp, TB20_AX.T, TB20_AX.Z, TB20_TBL.LD1400);
+    const maxRLW = allow >= l2 ? 1400 : Math.max(900, 1075 + ((allow - l1) / (l2 - l1)) * 325);
+    const mlm = 1400; // All TB20 TXi (28V & GT) have MLM 1400 kg
+    const rf = maxRLW + tf * 2.7, mf = mlm + tf * 2.7, rtow = Math.min(1400, rf, mf);
+
+    tb20txiState.matow = Math.floor(rtow);
+    document.getElementById('tb20txi-l-matow').innerText = tb20txiState.matow;
+    document.getElementById('tb20txi-out-rlw').innerText = `${Math.floor(maxRLW)} kg`;
+    document.getElementById('tb20txi-out-rf').innerText = `${Math.floor(rf)} kg`;
+    document.getElementById('tb20txi-out-mf').innerText = `${Math.floor(mf)} kg`;
+    document.getElementById('tb20txi-out-rtow').innerText = rtow >= 1400 ? '1400 kg' : `${Math.floor(rtow)} kg`;
+    document.getElementById('tb20txi-res-lim').style.display = 'block';
+};
+
+tb20txiOnSelectAc();
+tb20txiCalcFuel();
+tb20txiCalcCruise();
+</script>
+</body>
+</html>
